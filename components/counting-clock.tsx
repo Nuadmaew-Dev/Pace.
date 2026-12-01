@@ -11,10 +11,10 @@ function CountingDigit({ value, direction, reduced }: { value: string; direction
       ) : (
         <AnimatePresence initial={false}>
           <motion.span key={value} className="counting-glyph"
-            initial={{ y: `${direction * 36}%`, opacity: 0 }}
+            initial={{ y: `${direction * 58}%`, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: `${-direction * 36}%`, opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}>
+            exit={{ y: `${-direction * 58}%`, opacity: 0 }}
+            transition={{ duration: 0.34, ease: "easeInOut" }}>
             {value}
           </motion.span>
         </AnimatePresence>
