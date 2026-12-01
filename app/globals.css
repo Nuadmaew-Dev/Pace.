@@ -15,6 +15,32 @@
   color-scheme: dark;
   background: #100c17;
   color: var(--color-foreground);
+  --scroll-track: #181123;
+  --scroll-thumb: #8064a1;
+  --scroll-thumb-hover: #b49ad8;
+}
+
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { border-radius: 999px; background: var(--scroll-track); }
+    ::-webkit-scrollbar-thumb {
+      min-width: 32px;
+      min-height: 32px;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background: var(--scroll-thumb) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
+    ::-webkit-scrollbar-thumb:active { background-color: var(--color-primary); }
+    ::-webkit-scrollbar-button { display: none; }
+    ::-webkit-scrollbar-corner { background: var(--scroll-track); }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    :root { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+    * { scrollbar-width: thin; }
+  }
 }
 
 body { font-family: var(--font-sans); }
@@ -209,7 +235,7 @@ button:not(:disabled) { cursor: pointer; }
 .preset-list button[aria-pressed="true"] { border-color: #875dc4; background: #2a1b3f; color: #e6d3ff; }
 .preset-list button span { white-space: nowrap; font-size: 11px; color: var(--color-muted-foreground); font-weight: 600; }
 .timeline-help { margin: 13px 0 9px; font-size: 12px; color: var(--color-muted-foreground); }
-.timeline-list { position: relative; display: grid; gap: 7px; max-height: 355px; overflow-y: auto; scrollbar-width: thin; }
+.timeline-list { position: relative; display: grid; gap: 7px; max-height: 355px; overflow-y: auto; }
 .timeline-row { padding: 6px; border: 1px solid #352943; border-radius: 12px; background: #1d1627; }
 .timeline-row[aria-current="step"] { border-color: #875dc4; background: #2a1b3f; }
 .timeline-row-top { display: grid; grid-template-columns: 26px minmax(0, 1fr) repeat(3, 27px); gap: 2px; align-items: center; }
