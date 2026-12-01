@@ -6,9 +6,13 @@ import {
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { FlipClock } from "@/components/flip-clock";
 import { TimelineEditor } from "@/components/timeline-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import { version } from "@/package.json";
 import {
   boundedSetting, defaultTimeline, elapsedAt, emptyClock, formatTime, limits, makePlan,
   makeTimelinePlan, normalizeSettings, normalizeTimeline, phaseLabels, presets,
@@ -50,7 +54,7 @@ function SettingRow({ field, value, disabled, onChange }: {
 
   return (
     <div className="setting-row">
-      <label htmlFor={field.key}><Icon size={17} />{field.label}</label>
+      <Label htmlFor={field.key}><Icon size={17} />{field.label}</Label>
       <div className="stepper">
         <Button size="icon" variant="ghost" aria-label={`ลด${field.label}`} disabled={disabled || value <= min} onClick={() => onChange(value - field.step)}><Minus /></Button>
         <div className="stepper-value">
@@ -228,8 +232,8 @@ export default function Home() {
 
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
-      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches("input, textarea, select"))) return;
+      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input, textarea, [data-slot=select-trigger], [role=listbox]"))) return;
       if (event.code === "Space" && !(event.target instanceof HTMLElement && event.target.closest("button, a"))) {
         event.preventDefault();
         toggleTimer();
@@ -247,7 +251,11 @@ export default function Home() {
   return (
     <div className="shell">
       <header className="header">
-        <div className="brand"><span className="brand-mark"><Activity size={24} strokeWidth={2.5} /></span>Pace<span className="brand-period">.</span></div>
+        <div className="brand">
+          <span className="brand-mark"><Activity size={24} strokeWidth={2.5} /></span>
+          <span>Pace<span className="brand-period">.</span></span>
+          <span className="brand-version">v{version}</span>
+        </div>
         <nav className="mode-switch" aria-label="โหมดจับเวลา">
           <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />อินเทอร์วัล</Button>
           <Button variant="ghost" aria-pressed={!interval} disabled={interval && running} onClick={() => setMode("stopwatch")}><Watch />สต็อปวอตช์</Button>
@@ -273,18 +281,11 @@ export default function Home() {
 
             <div className="timer-readout">
               {interval && <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div>}
-              <div className="digits" data-long={display.length > 5} role="timer">
-                {display.split(":").map((part, index) => <span key={index}>{index === 1 && <span className="colon">:</span>}{part}</span>)}
-                {!interval && <span className="fraction">.{String(Math.floor(elapsed / 10) % 100).padStart(2, "0")}</span>}
-              </div>
+              <FlipClock time={display} fraction={interval ? "" : `.${String(Math.floor(elapsed / 10) % 100).padStart(2, "0")}`} />
               {interval && canStart && <div className="round-count">{advanced ? "ช่วง" : "รอบ"} <strong>{phase?.round ?? (advanced ? timeline.length : settings.rounds)}</strong><span>/</span>{advanced ? timeline.length : settings.rounds}</div>}
             </div>
 
-            {interval && (
-              <div className="phase-track" role="progressbar" aria-label="ความคืบหน้าของช่วง" aria-valuenow={Math.floor(progress * 100)}>
-                <div style={{ width: `${progress * 100}%` }} />
-              </div>
-            )}
+            {interval && <Progress className="phase-track" aria-label="ความคืบหน้าของช่วง" value={progress * 100} />}
             <div className="timer-actions">
               <Button variant="outline" onClick={resetTimer} aria-label="รีเซ็ตเวลา" title="รีเซ็ตเวลา (R)"><RotateCcw /><span>รีเซ็ต</span></Button>
               <Button className="primary-action" onClick={toggleTimer} disabled={!canStart}>{running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}

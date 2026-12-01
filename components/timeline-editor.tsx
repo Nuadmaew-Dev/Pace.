@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseDuration, phaseLabels, type PhaseKind, type TimelineRow } from "@/lib/timing";
 
 export function TimelineEditor({ rows, locked, activeIndex, onChange }: {
@@ -49,10 +50,12 @@ export function TimelineEditor({ rows, locked, activeIndex, onChange }: {
                 <Button size="icon" variant="ghost" aria-label={`ลบ${label}`} title="ลบช่วง" disabled={locked || rows.length === 1} onClick={() => onChange(rows.filter((_, position) => position !== index))}><Trash2 /></Button>
               </div>
               <div className="timeline-row-fields">
-                <select aria-label={`ประเภท${label}`} value={row.kind} disabled={locked}
-                  onChange={(event) => edit(index, { kind: event.target.value as PhaseKind })}>
-                  {Object.entries(phaseLabels).map(([kind, name]) => <option key={kind} value={kind}>{name}</option>)}
-                </select>
+                <Select value={row.kind} disabled={locked} onValueChange={(kind) => edit(index, { kind: kind as PhaseKind })}>
+                  <SelectTrigger className="timeline-kind" aria-label={`ประเภท${label}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(phaseLabels).map(([kind, name]) => <SelectItem key={kind} value={kind}>{name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
                 <Input type="text" aria-label={`เวลา${label}`} aria-invalid={invalid} aria-describedby="timeline-help"
                   placeholder="00:00" maxLength={12} value={row.duration} disabled={locked}
                   onChange={(event) => edit(index, { duration: event.target.value })} />
