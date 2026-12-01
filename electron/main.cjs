@@ -1,0 +1,71 @@
+const { app, BrowserWindow, net, protocol, session } = require("electron");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const origin = "pace://app";
+const root = path.resolve(__dirname, "../out");
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: "pace", privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+function serveApp(request) {
+  try {
+    const url = new URL(request.url);
+    if (url.host !== "app" || request.method !== "GET") return new Response(null, { status: 404 });
+    const pathname = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
+    const file = path.resolve(root, `.${pathname}`);
+    if (!file.startsWith(root + path.sep)) return new Response(null, { status: 404 });
+    return net.fetch(pathToFileURL(file).href);
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+}
+
+function createWindow() {
+  const window = new BrowserWindow({
+    title: "Pace",
+    width: 1280,
+    height: 850,
+    minWidth: 360,
+    minHeight: 500,
+    backgroundColor: "#100c17",
+    autoHideMenuBar: true,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: false,
+    },
+  });
+
+  window.removeMenu();
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (event) => event.preventDefault());
+  void window.loadURL(`${origin}/`);
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const [window] = BrowserWindow.getAllWindows();
+    if (!window) return;
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  });
+
+  app.whenReady().then(() => {
+    protocol.handle("pace", serveApp);
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, reply, details) => {
+      reply(permission === "fullscreen" && details.isMainFrame && details.requestingUrl === `${origin}/`);
+    });
+    createWindow();
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+}
