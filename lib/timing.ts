@@ -98,7 +98,7 @@ export function makePlan(settings: Settings) {
 
 export function makeTimelinePlan(items: TimelineItem[]) {
   const steps: PlanStep[] = [];
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const rows = item.kind === "group" ? item.rows : [item];
     const repeat = item.kind === "group" ? item.repeat : 1;
     const block = rows.map((row) => ({ row, seconds: parseDuration(row.duration) }));
@@ -106,7 +106,7 @@ export function makeTimelinePlan(items: TimelineItem[]) {
     for (let i = 0; i < repeat; i++) {
       for (const { row, seconds } of block) {
         steps.push({ kind: row.kind, title: row.title.trim(), seconds: seconds ?? 0,
-          round: steps.length + 1, sourceId: row.id });
+          round: index + 1, sourceId: row.id });
       }
     }
   }

@@ -249,6 +249,7 @@ button:not(:disabled) { cursor: pointer; }
 .round-count { color: var(--muted); font-size: 15px; }
 .round-count strong { color: var(--ink); margin-left: 4px; }
 .round-count span { margin-inline: 7px; color: var(--muted); }
+.stage-detail { margin-top: 3px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .phase-track { height: 5px; border-radius: 8px; background: var(--accent-line); overflow: hidden; }
 .phase-track [data-slot="progress-indicator"] { background: var(--phase-color); border-radius: inherit; }
 

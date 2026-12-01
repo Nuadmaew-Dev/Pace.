@@ -7,7 +7,7 @@ export type Copy = {
   interval: string; stopwatch: string; timerMode: string; intervalTitle: string; stopwatchTitle: string;
   intervalHelp: string; advancedHelp: string; stopwatchHelp: string; remaining: string; elapsed: string;
   ready: string; running: string; paused: string; finished: string; checkTime: string; allStages: string;
-  setDurations: string; round: string; rounds: string; stage: string; reset: string; resetTimer: string;
+  setDurations: string; round: string; rounds: string; stage: string; overallStage: string; reset: string; resetTimer: string;
   start: string; pause: string; resume: string; restart: string; skip: string; lap: string; lapTimes: string;
   noLaps: string; sound: string; mute: string; unmute: string; fullscreen: string; exitFullscreen: string;
   progress: string; workoutSetup: string; intervalStyle: string; short: string; advanced: string; unlockSetup: string; presets: string;
@@ -42,7 +42,7 @@ export const translations: Record<Language, Copy> = {
     stopwatchHelp: "Track elapsed time and record laps.",
     remaining: "Time remaining", elapsed: "Elapsed time", ready: "Ready", running: "Running", paused: "Paused",
     finished: "Finished", checkTime: "Check durations", allStages: "Workout complete", setDurations: "Set each stage duration",
-    round: "Round", rounds: "Rounds", stage: "Stage", reset: "Reset", resetTimer: "Reset timer",
+    round: "Round", rounds: "Rounds", stage: "Stage", overallStage: "Overall stage", reset: "Reset", resetTimer: "Reset timer",
     start: "Start timer", pause: "Pause", resume: "Resume", restart: "Restart", skip: "Skip stage", lap: "Lap",
     lapTimes: "Lap times", noLaps: "Press Lap while the timer is running.", sound: "Sound", mute: "Mute", unmute: "Unmute",
     fullscreen: "Full screen", exitFullscreen: "Exit full screen", progress: "Stage progress",
@@ -82,7 +82,7 @@ export const translations: Record<Language, Copy> = {
     stopwatchHelp: "จับเวลาต่อเนื่องและบันทึกเวลาแต่ละรอบ",
     remaining: "เวลาที่เหลือ", elapsed: "เวลาสะสม", ready: "พร้อมเริ่ม", running: "กำลังจับเวลา", paused: "หยุดชั่วคราว",
     finished: "เสร็จแล้ว", checkTime: "ตรวจสอบเวลา", allStages: "ครบทุกช่วง", setDurations: "ตั้งเวลาของแต่ละช่วง",
-    round: "รอบ", rounds: "จำนวนรอบ", stage: "ช่วง", reset: "รีเซ็ต", resetTimer: "รีเซ็ตเวลา",
+    round: "รอบ", rounds: "จำนวนรอบ", stage: "ช่วง", overallStage: "ช่วงย่อยรวม", reset: "รีเซ็ต", resetTimer: "รีเซ็ตเวลา",
     start: "เริ่มจับเวลา", pause: "หยุดชั่วคราว", resume: "ทำต่อ", restart: "เริ่มใหม่", skip: "ข้ามช่วง", lap: "บันทึกรอบ",
     lapTimes: "เวลาต่อรอบ", noLaps: "กด “บันทึกรอบ” ระหว่างจับเวลา", sound: "เสียงเตือน", mute: "ปิดเสียงเตือน", unmute: "เปิดเสียงเตือน",
     fullscreen: "เต็มจอ", exitFullscreen: "ออกจากเต็มจอ", progress: "ความคืบหน้าของช่วง",

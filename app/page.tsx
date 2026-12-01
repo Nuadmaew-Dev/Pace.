@@ -114,6 +114,8 @@ export default function Home() {
   const complete = interval && plan !== null && elapsed >= total;
   const phase = interval ? phases[phaseIndex] : undefined;
   const nextPhase = interval ? phases[phaseIndex + 1] : undefined;
+  const stageTotal = advanced ? timeline.length : settings.rounds;
+  const hasRepeatGroup = advanced && timeline.some((item) => item.kind === "group");
   const seconds = phase ? Math.ceil((phase.end - elapsed) / 1000) : 0;
   const intervalStarted = intervalClock.elapsed > 0 || intervalClock.startedAt !== null;
   const settingsLocked = intervalStarted && elapsedAt(intervalClock, now) < total;
@@ -341,7 +343,12 @@ export default function Home() {
             <div className="timer-readout">
               {interval && <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div>}
               <CountingClock key={mode} time={display} countsDown={interval} fraction={fraction} animation={displayOptions.animation} />
-              {interval && canStart && displayOptions.rounds && <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{phase?.round ?? (advanced ? phases.length : settings.rounds)}</strong><span>/</span>{advanced ? phases.length : settings.rounds}</div>}
+              {interval && canStart && displayOptions.rounds && (
+                <>
+                  <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{phase?.round ?? stageTotal}</strong><span>/</span>{stageTotal}</div>
+                  {hasRepeatGroup && <div className="stage-detail">{copy.overallStage} {complete ? phases.length : phaseIndex + 1} / {phases.length}</div>}
+                </>
+              )}
             </div>
 
             {interval && displayOptions.progress && <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} />}
