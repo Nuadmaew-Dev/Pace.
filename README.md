@@ -55,3 +55,27 @@ npm start
 ```
 
 `npm run dev` เปิดหน้าเว็บสำหรับพัฒนา UI ส่วน `npm run package:win` สร้างแอป Windows x64 ใน `release/Nuadmaew Pace-win32-x64`
+
+## รุ่นทดลอง Tauri
+
+รุ่นทดลองใช้หน้าปัดและระบบจับเวลาชุดเดียวกับ v1.9.0 บน WebView2 ของ Windows และใช้โปรไฟล์แยกจาก Electron ข้อมูลในรุ่นทดลองเริ่มจากค่าเริ่มต้น
+
+บน Windows ที่มี Rust และ C++ Build Tools รันจากโฟลเดอร์โปรเจกต์
+
+```powershell
+npm run build
+cargo +stable-x86_64-pc-windows-msvc build --locked --release --manifest-path src-tauri/Cargo.toml
+```
+
+เปิด `src-tauri/target/release/nuadmaew-pace-preview.exe` บนเครื่องที่มี WebView2 Runtime
+
+ผลทดลองบน Windows 11 ใช้โปรไฟล์ใหม่ หน้าต่าง 1264 × 811 พิกเซล และจับเวลา Interval จากชุดเดียวกัน เปิดสลับกันรุ่นละ 3 ครั้ง วัด 3 ตัวอย่างต่อสถานะต่อครั้ง ค่าด้านล่างคือมัธยฐานของหน่วยความจำรวมทุกโปรเซสของแอป
+
+| การวัด (MB) | Electron v1.9.0 | Tauri Preview |
+| --- | ---: | ---: |
+| Private working set ตอนนิ่ง | 108.6 | 104.9 |
+| Private working set ขณะจับเวลา | 163.8 | 157.9 |
+| Private bytes ตอนนิ่ง | 211.6 | 238.3 |
+| Private bytes ขณะจับเวลา | 281.6 | 302.1 |
+
+ไฟล์ Tauri Preview ขนาด 9.6 MB ใช้ WebView2 ที่ติดตั้งอยู่บนเครื่อง ส่วน Electron v1.9.0 มีขนาด 376.2 MB หลังแตก ZIP
