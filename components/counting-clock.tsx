@@ -25,17 +25,18 @@ function CountingDigit({ value, direction, animation }: { value: string; directi
   );
 }
 
-export function CountingClock({ time, countsDown, fraction = "", animation = "scroll" }: {
-  time: string; countsDown: boolean; fraction?: string; animation?: Display["animation"];
+export function CountingClock({ time, countsDown, fraction = "", prefix = "", animation = "scroll" }: {
+  time: string; countsDown: boolean; fraction?: string; prefix?: string; animation?: Display["animation"];
 }) {
   const [mounted, setMounted] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => setMounted(true), []);
 
   return (
-    <div className="digits" data-long={time.length > 5} role="timer">
-      <span className="sr-only" data-slot="timer-value">{time}{fraction}</span>
+    <div className="digits" data-long={time.length > 5 || Boolean(prefix)} role="timer">
+      <span className="sr-only" data-slot="timer-value">{prefix}{time}{fraction}</span>
       <span className="counting-faces" aria-hidden="true">
+        {prefix && <span className="clock-prefix">{prefix}</span>}
         {Array.from(time, (char, index) => {
           const position = time.length - index;
           return char === ":"

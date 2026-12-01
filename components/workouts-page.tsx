@@ -2,6 +2,7 @@ import { Bookmark, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { WorkoutLibrary } from "@/components/workout-library";
 import { WorkoutSetup } from "@/components/workout-setup";
+import { WorkoutTemplateActions } from "@/components/workout-template-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,8 +32,9 @@ export function WorkoutsPage({ entries, copy, words, locked, canSaveCurrent, onS
         <div><h1>{words.workouts}</h1><p>{words.workoutsIntro}</p></div>
         <WorkoutLibrary entries={entries} copy={copy} locked={locked} canSave={canSaveCurrent}
           onSave={onSaveCurrent} onLoad={onUse}
-          onDelete={onDelete} onImport={onImport} />
+          onDelete={onDelete} />
       </div>
+      <WorkoutTemplateActions entries={entries} selected={entries.find(({ id }) => id === draft.id)} copy={copy} onImport={onImport} />
       <div className="feature-split">
         <section className="feature-panel workout-browser" aria-label={copy.library}>
           <div className="search-field"><Search size={16} /><Input value={query} onChange={(event) => setQuery(event.target.value)}
@@ -58,7 +60,7 @@ export function WorkoutsPage({ entries, copy, words, locked, canSaveCurrent, onS
           <div className="workout-editor-main">
             <WorkoutSetup workout={workout} copy={copy} locked={false} canSave={false} library={[]} showLibrary={false}
               onChange={(change) => setDraft({ ...draft, workout: { ...workout, ...change } })}
-              onSave={onSaveCurrent} onDelete={onDelete} onImport={onImport} />
+              onSave={onSaveCurrent} onDelete={onDelete} />
           </div>
           <div className="feature-panel-heading workout-plan-summary">
             <h3>{words.workoutPreview}</h3>

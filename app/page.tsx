@@ -2,7 +2,7 @@
 
 import {
   ArrowRight, AudioLines, CircleCheck, Flag, Hourglass,
-  Maximize, Minimize, Pause, Play, RotateCcw, SkipForward,
+  Maximize, Minimize, Pause, Play, Plus, RotateCcw, SkipForward, Target,
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -12,6 +12,7 @@ import { CountingDuration } from "@/components/counting-duration";
 import { HistoryPage } from "@/components/history-page";
 import { CustomTimerGrid } from "@/components/layout-board";
 import { LayoutStudio } from "@/components/layout-studio";
+import { QuickTimerSetup } from "@/components/quick-timer-setup";
 import { WorkoutSetup, WorkoutSetupDrawer } from "@/components/workout-setup";
 import { WorkoutsPage } from "@/components/workouts-page";
 import { Button } from "@/components/ui/button";
@@ -22,17 +23,20 @@ import { translations } from "@/lib/copy";
 import { defaultCues, defaultDisplay, normalizeCues, normalizeDisplay, type Cues, type Display } from "@/lib/device-preferences";
 import { layoutReady, normalizeLayouts, type SavedLayout } from "@/lib/layout-studio";
 import { pagesTranslations } from "@/lib/pages-copy";
+import { defaultQuickSettings, normalizeQuickSettings, quickModes, quickTimerState, quickTranslations, type QuickMode, type QuickSettings } from "@/lib/quick-timers";
 import { useScreenWakeLock } from "@/lib/use-screen-wake-lock";
 import { mergeWorkoutTemplates, normalizeLibrary, type SavedWorkout, type TemplateWorkout, type Workout } from "@/lib/workout-library";
 import { finishRun, normalizeHistory, runDuration, type HistoryEntry, type WorkoutRun } from "@/lib/workout-history";
 import {
   defaultTimeline, elapsedAt, emptyClock, formatMilliseconds, formatTime, makePlan,
   makeTimelinePlan, normalizeSettings, normalizeTimeline, presets,
-  type PhaseKind,
+  type Clock, type PhaseKind,
 } from "@/lib/timing";
 
 const storageKey = "pace.preferences";
 const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
+const quickIcons = { countdown: Hourglass, emom: Zap, amrap: Target };
+type Mode = "interval" | "stopwatch" | QuickMode;
 const emptyPlan = { phases: [], total: 0 };
 const pages = ["timer", "workouts", "studio", "history"] as const;
 type Page = typeof pages[number];
@@ -42,11 +46,12 @@ function pageFromHash(): Page {
 type Preferences = Workout & {
   sound: boolean; appearance: Appearance; display: Display; cues: Cues; library: SavedWorkout[];
   savedLayouts: SavedLayout[]; activeLayoutId: string | null; history: HistoryEntry[]; workoutName: string;
+  quickSettings: QuickSettings;
 };
 const initialPreferences: Preferences = {
   settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
   display: defaultDisplay, cues: defaultCues, library: [],
-  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "",
+  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "", quickSettings: defaultQuickSettings,
 };
 function savePreferences(preferences: Preferences) {
   try {
@@ -59,33 +64,40 @@ function savePreferences(preferences: Preferences) {
 
 export default function Home() {
   const [page, setPage] = useState<Page>("timer");
-  const [mode, setMode] = useState<"interval" | "stopwatch">("interval");
+  const [mode, setMode] = useState<Mode>("interval");
   const [preferences, setPreferences] = useState(initialPreferences);
   const currentPreferences = useRef(initialPreferences);
-  const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName } = preferences;
+  const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName, quickSettings } = preferences;
   const activeLayout = savedLayouts.find((layout) => layout.id === activeLayoutId && layoutReady(layout.widgets));
   const fullLayout = displayOptions.layout === "full" && !activeLayout;
   const copy = translations[appearance.language];
   const words = pagesTranslations[appearance.language];
+  const quickCopy = quickTranslations[appearance.language];
   const [storageFailed, setStorageFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [compactHeader, setCompactHeader] = useState(false);
   const [intervalClock, setIntervalClock] = useState(emptyClock);
   const [stopwatchClock, setStopwatchClock] = useState(emptyClock);
+  const [quickClocks, setQuickClocks] = useState<Partial<Record<QuickMode, Clock>>>({});
+  const [amrapRounds, setAmrapRounds] = useState(0);
   const [laps, setLaps] = useState<number[]>([]);
   const [now, setNow] = useState(0);
   const audioContext = useRef<AudioContext | null>(null);
   const lastCue = useRef<{ index: number; seconds: number } | null>(null);
+  const quickCues = useRef<Partial<Record<QuickMode, { round: number; expired: boolean }>>>({});
   const workoutRun = useRef<WorkoutRun | null>(null);
 
   const interval = mode === "interval";
+  const quickMode = mode !== "interval" && mode !== "stopwatch" ? mode : null;
+  const activeClock = quickMode ? quickClocks[quickMode] ?? emptyClock : interval ? intervalClock : stopwatchClock;
   const advanced = intervalStyle === "advanced";
   const plan = useMemo(() => advanced ? makeTimelinePlan(timeline) : makePlan(settings), [advanced, timeline, settings]);
   const { phases, total } = plan ?? emptyPlan;
   const canStart = !interval || plan !== null;
-  const elapsed = elapsedAt(interval ? intervalClock : stopwatchClock, now);
+  const elapsed = elapsedAt(activeClock, now);
+  const quick = quickMode ? quickTimerState(quickMode, quickSettings, elapsed) : null;
   const phaseIndex = phases.findIndex((item) => item.end > elapsed);
-  const complete = interval && plan !== null && elapsed >= total;
+  const complete = quick?.complete ?? (interval && plan !== null && elapsed >= total);
   const phase = interval ? phases[phaseIndex] : undefined;
   const nextPhase = interval ? phases[phaseIndex + 1] : undefined;
   const counterPhase = complete ? phases.at(-1) : phase;
@@ -95,16 +107,21 @@ export default function Home() {
   const seconds = phase ? Math.ceil((phase.end - elapsed) / 1000) : 0;
   const intervalStarted = intervalClock.elapsed > 0 || intervalClock.startedAt !== null;
   const settingsLocked = intervalStarted && elapsedAt(intervalClock, now) < total;
-  const running = (interval ? intervalClock : stopwatchClock).startedAt !== null && !complete;
-  const paused = !running && !complete && (interval ? intervalStarted : stopwatchClock.elapsed > 0);
+  const running = activeClock.startedAt !== null && !complete;
+  const paused = !running && !complete && activeClock.elapsed > 0;
   const canLoad = !settingsLocked && (interval || !running);
-  const displayedMs = interval ? (phase ? phase.end - elapsed : 0) : elapsed;
-  const display = canStart ? formatTime(displayedMs) : "--:--";
+  const displayedMs = quick?.remaining ?? (interval ? (phase ? phase.end - elapsed : 0) : elapsed);
+  const countsDown = interval || (quick !== null && !quick.overtime);
+  const wholeSecondMs = quick && countsDown && !displayOptions.milliseconds ? Math.ceil(displayedMs / 1000) * 1000 : displayedMs;
+  const display = canStart ? formatTime(wholeSecondMs) : "--:--";
   const fraction = displayOptions.milliseconds ? (canStart ? formatMilliseconds(displayedMs) : ".---") : "";
   const phaseName = phase ? phase.title || copy.phase[phase.kind] : complete ? copy.allStages : copy.setDurations;
   const status = !canStart ? copy.checkTime : complete ? copy.finished : paused ? copy.paused : running ? copy.running : copy.ready;
-  const stage = interval ? (phase?.kind ?? (complete ? "complete" : "prep")) : "stopwatch";
-  const progress = phase ? (elapsed - phase.start) / (phase.end - phase.start) : complete ? 1 : 0;
+  const stage = interval ? (phase?.kind ?? (complete ? "complete" : "prep"))
+    : quick?.expired ? "complete" : quick ? "work" : "stopwatch";
+  const progress = quick?.progress ?? (phase ? (elapsed - phase.start) / (phase.end - phase.start) : complete ? 1 : 0);
+  const timerTitle = quickMode ? quickCopy[quickMode] : interval ? copy.intervalTitle : copy.stopwatchTitle;
+  const timerHelp = quickMode ? quickCopy.help[quickMode] : !interval ? copy.stopwatchHelp : advanced ? copy.advancedHelp : copy.intervalHelp;
 
   useEffect(() => {
     try {
@@ -123,6 +140,7 @@ export default function Home() {
           activeLayoutId: typeof saved.activeLayoutId === "string" ? saved.activeLayoutId : null,
           history: normalizeHistory(saved.history),
           workoutName: typeof saved.workoutName === "string" ? saved.workoutName.slice(0, 48) : "",
+          quickSettings: normalizeQuickSettings(saved.quickSettings),
         };
         currentPreferences.current = loaded;
         setPreferences(loaded);
@@ -211,6 +229,15 @@ export default function Home() {
     else if (previous && previous.seconds !== seconds && seconds > 0 && seconds <= 3) playCue("tick");
   });
 
+  useEffect(() => {
+    if (!quickMode || !quick) return;
+    const previous = quickCues.current[quickMode];
+    if (!previous) return;
+    quickCues.current[quickMode] = { round: quick.round, expired: quick.expired };
+    if (quick.expired && !previous.expired) playCue("complete");
+    else if (!quick.expired && quickMode === "emom" && quick.round > previous.round) playCue("work");
+  });
+
   function updatePreferences(changes: Partial<Preferences> | ((current: Preferences) => Partial<Preferences>)) {
     const current = currentPreferences.current;
     const next = { ...current, ...(typeof changes === "function" ? changes(current) : changes) };
@@ -250,7 +277,7 @@ export default function Home() {
   }
 
   useEffect(() => {
-    if (complete) rememberRun(now, true, Math.max(0, elapsed - total));
+    if (interval && complete) rememberRun(now, true, Math.max(0, elapsed - total));
   });
 
   function toggleSound() {
@@ -266,13 +293,27 @@ export default function Home() {
 
   function toggleTimer() {
     if (!canStart) return;
+    const time = performance.now();
+    setNow(time);
+    if (quickMode) {
+      if (running) {
+        setQuickClocks((clocks) => ({ ...clocks, [quickMode]: { elapsed: elapsedAt(activeClock, time), startedAt: null } }));
+      } else {
+        const activation = sound ? activateAudio() : undefined;
+        if (!paused) {
+          quickCues.current[quickMode] = { round: 1, expired: false };
+          if (quickMode === "amrap") setAmrapRounds(0);
+          if (quickMode === "emom") void activation?.then(() => playCue("work"));
+        }
+        setQuickClocks((clocks) => ({ ...clocks, [quickMode]: { elapsed: paused ? activeClock.elapsed : 0, startedAt: time } }));
+      }
+      return;
+    }
     if (sound && interval) {
       const activation = activateAudio();
       const initialPhase = phases[0];
       if ((!intervalStarted || complete) && initialPhase) void activation?.then(() => playCue(initialPhase.kind));
     }
-    const time = performance.now();
-    setNow(time);
     const clock = interval ? intervalClock : stopwatchClock;
     const setClock = interval ? setIntervalClock : setStopwatchClock;
     const currentElapsed = elapsedAt(clock, time);
@@ -301,7 +342,11 @@ export default function Home() {
   }
 
   function resetTimer() {
-    if (interval) {
+    if (quickMode) {
+      delete quickCues.current[quickMode];
+      setQuickClocks((clocks) => ({ ...clocks, [quickMode]: emptyClock }));
+      if (quickMode === "amrap") setAmrapRounds(0);
+    } else if (interval) {
       const time = performance.now();
       const duration = elapsedAt(intervalClock, time);
       rememberRun(time, duration >= total, Math.max(0, duration - total));
@@ -316,7 +361,11 @@ export default function Home() {
   function advance() {
     const time = performance.now();
     setNow(time);
-    if (interval) {
+    if (quickMode) {
+      if (quickMode === "amrap" && running && !quickTimerState(quickMode, quickSettings, elapsedAt(activeClock, time)).complete) {
+        setAmrapRounds((rounds) => rounds + 1);
+      }
+    } else if (interval) {
       if (!running && !paused) return;
       const current = phases.find((item) => item.end > elapsedAt(intervalClock, time));
       if (current) {
@@ -354,13 +403,20 @@ export default function Home() {
   const StageIcon = phase ? phaseIcons[phase.kind] : complete ? CircleCheck : Timer;
   const workout = { settings, intervalStyle, timeline };
   const setupProps = {
-    workout, copy, locked: settingsLocked, canSave: canStart, activeId: settingsLocked ? phase?.sourceId : undefined, library,
+    workout, copy, locked: settingsLocked, canSave: plan !== null, activeId: settingsLocked ? phase?.sourceId : undefined, library,
     onChange: updatePlan,
     onLoad: (entry: SavedWorkout) => useWorkout(entry, false),
     onSave: (name: string) => updatePreferences((current) => ({ library: [...current.library, { id: crypto.randomUUID(), name, workout }] })),
     onDelete: (id: string) => updatePreferences((current) => ({ library: current.library.filter((entry) => entry.id !== id) })),
-    onImport: (templates: TemplateWorkout[]) => updatePreferences((current) => ({ library: mergeWorkoutTemplates(current.library, templates) })),
   };
+  const quickSetupProps = quickMode ? {
+    mode: quickMode, settings: quickSettings, copy, words: quickCopy, locked: running || paused,
+    onChange: (changes: Partial<QuickSettings>) => {
+      if (running || paused) return;
+      updatePreferences((current) => ({ quickSettings: normalizeQuickSettings({ ...current.quickSettings, ...changes }) }));
+      resetTimer();
+    },
+  } : null;
   const stageReadout = interval ? <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div> : null;
   const counters = interval && canStart && displayOptions.rounds ? (
     <div className="stage-counters">
@@ -368,27 +424,37 @@ export default function Home() {
       {hasRepeatGroup && <div className="stage-detail">{copy.overallStage} {complete ? phases.length : phaseIndex + 1} / {phases.length}</div>}
     </div>
   ) : null;
+  const quickCounter = mode === "emom" && displayOptions.rounds ? (
+    <div className="round-count">{copy.round} <strong>{quick?.round}</strong><span>/</span>{quickSettings.emom}</div>
+  ) : mode === "amrap" ? (
+    <div className="round-count" aria-live="polite">{quickCopy.completedRounds} <strong>{amrapRounds}</strong></div>
+  ) : null;
+  const actionLabel = interval ? copy.skip : mode === "amrap" ? quickCopy.addRound : copy.lap;
+  const ActionIcon = interval ? SkipForward : mode === "amrap" ? Plus : Flag;
+  const showThirdAction = !quickMode || mode === "amrap";
   const controls = (
-    <div className="timer-actions">
+    <div className="timer-actions" data-two-actions={!showThirdAction || undefined}>
       <Button variant="outline" onClick={resetTimer} aria-label={copy.resetTimer} title={`${copy.resetTimer} (R)`}><RotateCcw /><span>{copy.reset}</span></Button>
       <Button className="primary-action" onClick={toggleTimer} disabled={!canStart}>{running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
         <span>{running ? copy.pause : complete ? copy.restart : paused ? copy.resume : copy.start}</span>
       </Button>
-      <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={interval ? copy.skip : copy.lap}>
-        {interval ? <SkipForward /> : <Flag />}<span>{interval ? copy.skip : copy.lap}</span>
-      </Button>
+      {showThirdAction && <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={actionLabel} title={actionLabel}>
+        <ActionIcon /><span>{actionLabel}</span>
+      </Button>}
     </div>
   );
-  const progressBar = interval && displayOptions.progress ? <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} /> : null;
-  const clockReadout = <CountingClock key={mode} time={display} countsDown={interval} fraction={fraction} animation={displayOptions.animation} />;
+  const progressBar = (interval || quick) && displayOptions.progress ? <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} /> : null;
+  const clockReadout = <CountingClock key={mode} time={display} countsDown={countsDown} fraction={fraction} prefix={quick?.overtime ? "+" : ""} animation={displayOptions.animation} />;
   const nextLabel = complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || copy.phase[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : copy.workoutEnds;
   const totalLabel = canStart ? <CountingDuration milliseconds={total} /> : "—";
   const timerTop = (
     <div className="timer-top">
-      <span className="timer-mode"><AudioLines size={17} />{interval ? copy.remaining : copy.elapsed}</span>
+      <span className="timer-mode"><AudioLines size={17} />{quick?.overtime ? quickCopy.overtime : countsDown ? copy.remaining : copy.elapsed}</span>
       <div className="timer-top-actions">
         <span className="status" role="status"><span />{status}</span>
-        {interval && <WorkoutSetupDrawer copy={copy} description={advanced ? copy.advancedHelp : copy.intervalHelp}><WorkoutSetup {...setupProps} /></WorkoutSetupDrawer>}
+        {(interval || quickSetupProps) && <WorkoutSetupDrawer key={mode} copy={copy} description={timerHelp}>
+          {quickSetupProps ? <QuickTimerSetup {...quickSetupProps} /> : <WorkoutSetup {...setupProps} />}
+        </WorkoutSetupDrawer>}
       </div>
     </div>
   );
@@ -430,7 +496,8 @@ export default function Home() {
           canSaveCurrent={plan !== null} onSave={(entry) => updatePreferences((current) => ({
             library: current.library.some(({ id }) => id === entry.id) ? current.library.map((item) => item.id === entry.id ? entry : item) : [...current.library, entry],
           }))}
-          onSaveCurrent={setupProps.onSave} onUse={useWorkout} onDelete={setupProps.onDelete} onImport={setupProps.onImport} />}
+          onSaveCurrent={setupProps.onSave} onUse={useWorkout} onDelete={setupProps.onDelete}
+          onImport={(templates) => updatePreferences((current) => ({ library: mergeWorkoutTemplates(current.library, templates) }))} />}
         {page === "history" && <HistoryPage entries={history} copy={copy} words={words} locale={appearance.language === "th" ? "th-TH" : "en"}
           locked={!canLoad} onUse={useWorkout} onDelete={(id) => updatePreferences((current) => ({ history: current.history.filter((entry) => entry.id !== id) }))} />}
         {page === "studio" && <LayoutStudio entries={savedLayouts} activeId={activeLayout?.id ?? null} builtIn={displayOptions.layout} copy={copy} words={words}
@@ -445,23 +512,28 @@ export default function Home() {
         {page === "timer" && <>
         <div className="timer-heading">
           <div className="page-heading">
-            <h1>{interval ? copy.intervalTitle : copy.stopwatchTitle}</h1>
-            <p>{!interval ? copy.stopwatchHelp : advanced ? copy.advancedHelp : copy.intervalHelp}</p>
+            <h1>{timerTitle}</h1>
+            <p>{timerHelp}</p>
           </div>
           <div className="timer-toolbar">
             <nav className="mode-switch" aria-label={copy.timerMode}>
               <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />{copy.interval}</Button>
-              <Button variant="ghost" aria-pressed={!interval} disabled={interval && running} onClick={() => setMode("stopwatch")}><Watch />{copy.stopwatch}</Button>
+              <Button variant="ghost" aria-pressed={mode === "stopwatch"} disabled={mode !== "stopwatch" && running} onClick={() => setMode("stopwatch")}><Watch />{copy.stopwatch}</Button>
+              {quickModes.map((option) => {
+                const Icon = quickIcons[option];
+                return <Button key={option} variant="ghost" aria-pressed={mode === option} disabled={mode !== option && running}
+                  onClick={() => setMode(option)}><Icon />{quickCopy[option]}</Button>;
+              })}
             </nav>
             {activeLayout && <Button variant="ghost" onClick={() => navigate("studio")}>{activeLayout.name}</Button>}
           </div>
         </div>
 
         {activeLayout ? (
-          <section className="custom-timer" aria-label={interval ? copy.intervalTitle : copy.stopwatch} data-stage={stage}>
+          <section className="custom-timer" aria-label={timerTitle} data-stage={stage}>
             {timerTop}
             <CustomTimerGrid widgets={activeLayout.widgets} stage={stage} content={{
-              clock: <div className="timer-readout">{clockReadout}</div>,
+              clock: <div className="timer-readout">{clockReadout}{quickCounter}</div>,
               stage: interval ? <>{stageReadout}{counters}</> : null,
               controls,
               progress: progressBar ? <><span className="widget-caption">{copy.progress}</span>{progressBar}</> : null,
@@ -470,13 +542,14 @@ export default function Home() {
             }} />
           </section>
         ) : <div className="dashboard">
-          <section className="timer-card" aria-label={interval ? copy.intervalTitle : copy.stopwatch} data-stage={stage}>
+          <section className="timer-card" aria-label={timerTitle} data-stage={stage}>
             {timerTop}
 
             <div className="timer-readout">
               {stageReadout}
               {clockReadout}
               {counters}
+              {quickCounter}
             </div>
             {progressBar}
             {controls}
@@ -485,6 +558,10 @@ export default function Home() {
           {fullLayout && (interval ? (
             <aside className="side-panel" aria-label={copy.workoutSetup}>
               <WorkoutSetup {...setupProps} inline />
+            </aside>
+          ) : quickSetupProps ? (
+            <aside className="side-panel" aria-label={copy.setupTime}>
+              <QuickTimerSetup key={mode} {...quickSetupProps} inline />
             </aside>
           ) : (
             <aside className="side-panel lap-panel" aria-label={copy.lapTimes}>

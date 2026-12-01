@@ -169,6 +169,7 @@ button:not(:disabled) { cursor: pointer; }
 .timer-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 23px; }
 .timer-heading .page-heading { margin-bottom: 0; }
 .timer-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.timer-toolbar .mode-switch { flex-wrap: wrap; max-width: 100%; }
 .timer-toolbar .mode-switch button { height: 31px; padding-inline: 11px; font-size: 12px; }
 .timer-toolbar .mode-switch svg { width: 15px; height: 15px; }
 .shell:not([data-layout="full"]) .timer-heading { margin-bottom: 11px; }
@@ -251,6 +252,7 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 .digits .colon { color: var(--phase-color); margin-inline: .065em .1em; }
+.digits .clock-prefix { color: var(--phase-color); font-size: .6em; margin-inline-end: .18em; }
 .digits .fraction { align-self: end; margin: 0 0 .1em .23em; color: var(--phase-color); font-size: .31em; letter-spacing: -.02em; }
 .counting-faces { display: inline-flex; align-items: center; justify-content: center; }
 .counting-digit {
@@ -269,6 +271,7 @@ button:not(:disabled) { cursor: pointer; }
 .phase-track [data-slot="progress-indicator"] { background: var(--phase-color); border-radius: inherit; }
 
 .timer-actions { display: grid; grid-template-columns: 1fr 1.48fr 1fr; gap: 10px; margin-top: 16px; }
+.timer-actions:where([data-two-actions]) { grid-template-columns: 1fr 1.48fr; }
 .timer-actions button { height: 51px; }
 .timer-actions button:not(.primary-action) { background: var(--field); border-color: var(--line); color: var(--ink); }
 .timer-actions button:not(.primary-action):hover { background: var(--highlight); }
@@ -279,6 +282,7 @@ button:not(:disabled) { cursor: pointer; }
 .panel-heading { display: flex; align-items: center; gap: 11px; }
 .panel-heading h2 { font-size: 17px; font-weight: 800; }
 .interval-style { margin-top: 14px; }
+.setting-row .quick-round-input { width: 84px; text-align: center; }
 .interval-style button { flex: 1; }
 .section-icon { display: grid; place-items: center; flex: 0 0 auto; width: 37px; height: 37px; border-radius: 10px; color: var(--accent-ink); background: var(--highlight); }
 .settings-list { margin-top: 13px; }
@@ -460,6 +464,10 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .library-form input { flex: 1 1 160px; min-width: 0; min-height: 44px; border: 1px solid var(--line); padding: 8px 10px; text-align: start; }
 .library-transfer { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 10px; }
 .library-transfer button { height: 36px; font-size: 12px; }
+.workout-transfers { margin-bottom: 16px; }
+.workout-transfers p { font-size: 13px; }
+.library-transfer .selected-export { max-width: min(260px, 100%); }
+.selected-export span { overflow: hidden; text-overflow: ellipsis; }
 .library-error { color: var(--danger) !important; }
 .library-list { display: grid; gap: 7px; margin-top: 13px; }
 .library-list li { display: flex; align-items: center; gap: 5px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
@@ -669,6 +677,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
   .header-content > .page-nav button { padding-inline: 4px; font-size: 11px; }
   .timer-card { padding: 16px; }
   .timer-actions { grid-template-columns: 46px 1fr 46px; gap: 6px; }
+  .timer-actions:where([data-two-actions]) { grid-template-columns: 46px 1fr; }
   .timer-actions button:not(.primary-action) { padding-inline: 0; }
   .timer-actions button:not(.primary-action) span { display: none; }
   .session-summary > div { gap: 7px; padding-inline: 9px; }
