@@ -6,7 +6,8 @@ import {
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { FlipClock } from "@/components/flip-clock";
+import { CountingClock } from "@/components/counting-clock";
+import { CountingDuration } from "@/components/counting-duration";
 import { TimelineEditor } from "@/components/timeline-editor";
 import { Button } from "@/components/ui/button";
 import { DurationInput } from "@/components/ui/duration-input";
@@ -282,7 +283,7 @@ export default function Home() {
 
             <div className="timer-readout">
               {interval && <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div>}
-              <FlipClock time={display} fraction={interval ? "" : `.${String(Math.floor(elapsed / 10) % 100).padStart(2, "0")}`} />
+              <CountingClock key={mode} time={display} countsDown={interval} fraction={interval ? "" : `.${String(Math.floor(elapsed / 10) % 100).padStart(2, "0")}`} />
               {interval && canStart && <div className="round-count">{advanced ? "ช่วง" : "รอบ"} <strong>{phase?.round ?? (advanced ? timeline.length : settings.rounds)}</strong><span>/</span>{advanced ? timeline.length : settings.rounds}</div>}
             </div>
 
@@ -342,7 +343,7 @@ export default function Home() {
 
           {interval && (
             <section className="session-summary" aria-label="สรุปโปรแกรม">
-              <div><span className="section-icon"><Timer size={19} /></span><span>เวลารวม<strong>{canStart ? formatTime(total) : "—"}</strong></span></div>
+              <div><span className="section-icon"><Timer size={19} /></span><span>เวลารวม<strong>{canStart ? <CountingDuration milliseconds={total} /> : "—"}</strong></span></div>
               <div><span className="section-icon"><ArrowRight size={19} /></span><span>ช่วงถัดไป<strong>{complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || phaseLabels[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : "จบการฝึก"}</strong></span></div>
             </section>
           )}

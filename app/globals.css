@@ -179,16 +179,14 @@ button:not(:disabled) { cursor: pointer; }
 
 .digits .colon { color: var(--phase-color); margin-inline: .065em .1em; }
 .digits .fraction { align-self: end; margin: 0 0 .07em .13em; color: var(--phase-color); font-size: .35em; letter-spacing: -.04em; }
-.flip-faces { display: inline-flex; align-items: center; justify-content: center; }
-.flip-digit {
+.counting-faces { display: inline-flex; align-items: center; justify-content: center; }
+.counting-digit {
   display: inline-grid;
   grid-template: 1.03em / .53em;
   justify-items: center;
-  perspective: 3em;
 }
 
-.flip-digit > span { grid-area: 1 / 1; }
-.flip-glyph { backface-visibility: hidden; }
+.counting-digit > span { grid-area: 1 / 1; }
 .round-count { color: #bcb0ce; font-size: 15px; }
 .round-count strong { color: #f0e7fb; margin-left: 4px; }
 .round-count span { margin-inline: 7px; color: #9d8bb8; }
