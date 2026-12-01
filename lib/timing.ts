@@ -5,8 +5,8 @@ export const presets = [
 ] as const;
 
 export type Settings = { prep: number; work: number; rest: number; rounds: number };
-export const phaseLabels = { prep: "เตรียมตัว", work: "ออกแรง", rest: "พัก" };
-export type PhaseKind = keyof typeof phaseLabels;
+export const phaseKinds = ["prep", "work", "rest"] as const;
+export type PhaseKind = typeof phaseKinds[number];
 export type Phase = { kind: PhaseKind; title?: string; round: number; start: number; end: number };
 export type Clock = { elapsed: number; startedAt: number | null };
 export type TimelineRow = { id: string; title: string; kind: PhaseKind; duration: string };
@@ -94,8 +94,12 @@ export function elapsedAt(clock: Clock, now: number) {
   return clock.elapsed + (clock.startedAt === null ? 0 : Math.max(0, now - clock.startedAt));
 }
 
-export function formatTime(ms: number, roundUp = false) {
-  const seconds = (roundUp ? Math.ceil : Math.floor)(Math.max(0, ms) / 1000);
+export function formatTime(ms: number) {
+  const seconds = Math.floor(Math.max(0, ms) / 1000);
   const minutes = Math.floor(seconds / 60);
   return `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export function formatMilliseconds(ms: number) {
+  return `.${String(Math.floor(Math.max(0, ms)) % 1000).padStart(3, "0")}`;
 }

@@ -6,6 +6,7 @@ import {
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { AppSettings } from "@/components/app-settings";
 import { CountingClock } from "@/components/counting-clock";
 import { CountingDuration } from "@/components/counting-duration";
 import { TimelineEditor } from "@/components/timeline-editor";
@@ -15,21 +16,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { version } from "@/package.json";
+import { defaultAppearance, normalizeAppearance, type Appearance } from "@/lib/appearance";
+import { translations, type Copy } from "@/lib/copy";
 import {
-  boundedSetting, defaultTimeline, elapsedAt, emptyClock, formatTime, limits, makePlan,
-  makeTimelinePlan, normalizeSettings, normalizeTimeline, phaseLabels, presets,
+  boundedSetting, defaultTimeline, elapsedAt, emptyClock, formatMilliseconds, formatTime, limits, makePlan,
+  makeTimelinePlan, normalizeSettings, normalizeTimeline, presets,
   type IntervalStyle, type PhaseKind, type Settings, type TimelineRow,
 } from "@/lib/timing";
 
 const storageKey = "pace.preferences";
 const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
 const emptyPlan = { phases: [], total: 0 };
-type Preferences = { settings: Settings; sound: boolean; intervalStyle: IntervalStyle; timeline: TimelineRow[] };
+type WorkoutPreferences = { settings: Settings; intervalStyle: IntervalStyle; timeline: TimelineRow[] };
+type Preferences = WorkoutPreferences & { sound: boolean; appearance: Appearance };
 const fields = [
-  { key: "prep", label: phaseLabels.prep, icon: Hourglass, step: 5, unit: "วิ" },
-  { key: "work", label: phaseLabels.work, icon: Zap, step: 5, unit: "วิ" },
-  { key: "rest", label: phaseLabels.rest, icon: Timer, step: 5, unit: "วิ" },
-  { key: "rounds", label: "จำนวนรอบ", icon: Layers3, step: 1, unit: "รอบ" },
+  { key: "prep", icon: Hourglass, step: 5 },
+  { key: "work", icon: Zap, step: 5 },
+  { key: "rest", icon: Timer, step: 5 },
+  { key: "rounds", icon: Layers3, step: 1 },
 ] as const;
 
 function savePreferences(preferences: Preferences) {
@@ -40,8 +44,9 @@ function savePreferences(preferences: Preferences) {
   }
 }
 
-function SettingRow({ field, value, disabled, onChange }: {
+function SettingRow({ field, copy, value, disabled, onChange }: {
   field: typeof fields[number];
+  copy: Copy;
   value: number;
   disabled: boolean;
   onChange: (value: number) => void;
@@ -49,6 +54,7 @@ function SettingRow({ field, value, disabled, onChange }: {
   const [draft, setDraft] = useState<string | null>(null);
   const [min, max] = limits[field.key];
   const Icon = field.icon;
+  const label = field.key === "rounds" ? copy.rounds : copy.phase[field.key];
 
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") event.currentTarget.blur();
@@ -56,10 +62,10 @@ function SettingRow({ field, value, disabled, onChange }: {
 
   return (
     <div className="setting-row">
-      <Label htmlFor={field.key}><Icon size={17} />{field.label}</Label>
+      <Label htmlFor={field.key}><Icon size={17} />{label}</Label>
       <div className="stepper">
-        <Button size="icon" variant="ghost" aria-label={`ลด${field.label}`} disabled={disabled || value <= min} onClick={() => onChange(value - field.step)}><Minus /></Button>
-        {field.key !== "rounds" ? <DurationInput id={field.key} label={field.label} value={value} max={max} disabled={disabled} onChange={onChange} /> : <div className="stepper-value">
+        <Button size="icon" variant="ghost" aria-label={copy.decrease(label)} disabled={disabled || value <= min} onClick={() => onChange(value - field.step)}><Minus /></Button>
+        {field.key !== "rounds" ? <DurationInput id={field.key} label={label} units={copy.units} value={value} max={max} disabled={disabled} onChange={onChange} /> : <div className="stepper-value">
           <Input id={field.key} type="number" min={min} max={max} step={1} value={draft ?? value} disabled={disabled}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKey}
@@ -67,9 +73,9 @@ function SettingRow({ field, value, disabled, onChange }: {
               if (draft !== null) onChange(event.currentTarget.valueAsNumber);
               setDraft(null);
             }} />
-          <span aria-hidden="true">{field.unit}</span>
+          <span aria-hidden="true">{copy.round.toLowerCase()}</span>
         </div>}
-        <Button size="icon" variant="ghost" aria-label={`เพิ่ม${field.label}`} disabled={disabled || value >= max} onClick={() => onChange(value + field.step)}><Plus /></Button>
+        <Button size="icon" variant="ghost" aria-label={copy.increase(label)} disabled={disabled || value >= max} onClick={() => onChange(value + field.step)}><Plus /></Button>
       </div>
     </div>
   );
@@ -78,10 +84,12 @@ function SettingRow({ field, value, disabled, onChange }: {
 export default function Home() {
   const [mode, setMode] = useState<"interval" | "stopwatch">("interval");
   const [preferences, setPreferences] = useState<Preferences>({
-    settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline,
+    settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
   });
-  const { settings, sound, intervalStyle, timeline } = preferences;
+  const { settings, sound, intervalStyle, timeline, appearance } = preferences;
+  const copy = translations[appearance.language];
   const [fullscreen, setFullscreen] = useState(false);
+  const [compactHeader, setCompactHeader] = useState(false);
   const [intervalClock, setIntervalClock] = useState(emptyClock);
   const [stopwatchClock, setStopwatchClock] = useState(emptyClock);
   const [laps, setLaps] = useState<number[]>([]);
@@ -104,9 +112,11 @@ export default function Home() {
   const settingsLocked = intervalStarted && elapsedAt(intervalClock, now) < total;
   const running = (interval ? intervalClock : stopwatchClock).startedAt !== null && !complete;
   const paused = !running && !complete && (interval ? intervalStarted : stopwatchClock.elapsed > 0);
-  const display = !canStart ? "--:--" : interval ? formatTime(phase ? phase.end - elapsed : 0, true) : formatTime(elapsed);
-  const phaseName = phase ? phase.title || phaseLabels[phase.kind] : complete ? "ครบทุกช่วง" : "ตั้งเวลาของแต่ละช่วง";
-  const status = !canStart ? "ตรวจสอบเวลา" : complete ? "เสร็จแล้ว" : paused ? "หยุดชั่วคราว" : running ? "กำลังจับเวลา" : "พร้อมเริ่ม";
+  const displayedMs = interval ? (phase ? phase.end - elapsed : 0) : elapsed;
+  const display = canStart ? formatTime(displayedMs) : "--:--";
+  const fraction = canStart ? formatMilliseconds(displayedMs) : ".---";
+  const phaseName = phase ? phase.title || copy.phase[phase.kind] : complete ? copy.allStages : copy.setDurations;
+  const status = !canStart ? copy.checkTime : complete ? copy.finished : paused ? copy.paused : running ? copy.running : copy.ready;
   const stage = interval ? (phase?.kind ?? (complete ? "complete" : "prep")) : "stopwatch";
   const progress = phase ? (elapsed - phase.start) / (phase.end - phase.start) : complete ? 1 : 0;
 
@@ -119,6 +129,7 @@ export default function Home() {
           sound: saved.sound !== false,
           intervalStyle: saved.intervalStyle === "advanced" ? "advanced" : "short",
           timeline: normalizeTimeline(saved.timeline),
+          appearance: normalizeAppearance(saved.appearance),
         });
       }
     } catch {
@@ -127,15 +138,30 @@ export default function Home() {
     function onFullscreen() {
       setFullscreen(Boolean(document.fullscreenElement));
     }
+    function onScroll() {
+      setCompactHeader(window.scrollY > 24);
+    }
+    onScroll();
     document.addEventListener("fullscreenchange", onFullscreen);
-    return () => document.removeEventListener("fullscreenchange", onFullscreen);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.lang = appearance.language;
+    root.dataset.theme = appearance.theme;
+    root.style.setProperty("--user-accent", appearance.accent);
+  }, [appearance]);
+
+  useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => setNow(performance.now()), interval ? 40 : 20);
+    const timer = window.setInterval(() => setNow(performance.now()), 20);
     return () => window.clearInterval(timer);
-  }, [interval, running]);
+  }, [running]);
 
   function playCue(kind: PhaseKind | "complete" | "tick") {
     const context = audioContext.current;
@@ -172,7 +198,7 @@ export default function Home() {
     savePreferences(next);
   }
 
-  function updatePlan(changes: Partial<Omit<Preferences, "sound">>) {
+  function updatePlan(changes: Partial<WorkoutPreferences>) {
     if (settingsLocked) return;
     updatePreferences(changes);
     setIntervalClock(emptyClock);
@@ -235,6 +261,7 @@ export default function Home() {
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input, textarea, [data-slot=select-trigger], [role=listbox]"))) return;
       if (event.code === "Space" && !(event.target instanceof HTMLElement && event.target.closest("button, a"))) {
         event.preventDefault();
@@ -252,105 +279,108 @@ export default function Home() {
 
   return (
     <div className="shell">
-      <header className="header">
-        <div className="brand">
-          <span className="brand-mark"><Activity size={24} strokeWidth={2.5} /></span>
-          <span>Pace<span className="brand-period">.</span></span>
-          <span className="brand-version">v{version}</span>
-        </div>
-        <nav className="mode-switch" aria-label="โหมดจับเวลา">
-          <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />อินเทอร์วัล</Button>
-          <Button variant="ghost" aria-pressed={!interval} disabled={interval && running} onClick={() => setMode("stopwatch")}><Watch />สต็อปวอตช์</Button>
-        </nav>
-        <div className="header-actions">
-          <Button size="icon" variant="outline" aria-label="เสียงเตือน" aria-pressed={sound} title={sound ? "ปิดเสียงเตือน" : "เปิดเสียงเตือน"} onClick={toggleSound}>{sound ? <Volume2 /> : <VolumeX />}</Button>
-          <Button size="icon" variant="outline" aria-label={fullscreen ? "ออกจากเต็มจอ" : "เต็มจอ"} title={fullscreen ? "ออกจากเต็มจอ (F)" : "เต็มจอ (F)"} onClick={toggleFullscreen}>{fullscreen ? <Minimize /> : <Maximize />}</Button>
+      <header className="header" data-compact={compactHeader || undefined}>
+        <div className="header-content">
+          <div className="brand">
+            <span className="brand-mark"><Activity size={24} strokeWidth={2.5} /></span>
+            <span>Pace<span className="brand-period">.</span></span>
+            <span className="brand-version">v{version}</span>
+          </div>
+          <nav className="mode-switch" aria-label={copy.timerMode}>
+            <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />{copy.interval}</Button>
+            <Button variant="ghost" aria-pressed={!interval} disabled={interval && running} onClick={() => setMode("stopwatch")}><Watch />{copy.stopwatch}</Button>
+          </nav>
+          <div className="header-actions">
+            <Button size="icon" variant="outline" aria-label={copy.sound} aria-pressed={sound} title={sound ? copy.mute : copy.unmute} onClick={toggleSound}>{sound ? <Volume2 /> : <VolumeX />}</Button>
+            <Button size="icon" variant="outline" aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen} title={`${fullscreen ? copy.exitFullscreen : copy.fullscreen} (F)`} onClick={toggleFullscreen}>{fullscreen ? <Minimize /> : <Maximize />}</Button>
+            <AppSettings value={appearance} copy={copy} onChange={(value) => updatePreferences({ appearance: value })} />
+          </div>
         </div>
       </header>
 
       <main className="workspace">
         <div className="page-heading">
-          <h1>{interval ? "ตัวจับเวลาออกกำลังกาย" : "นาฬิกาจับเวลา"}</h1>
-          <p>{!interval ? "จับเวลาต่อเนื่องและบันทึกเวลาแต่ละรอบ" : advanced ? "จัดลำดับช่วงฝึกและกำหนดเวลาแยกแต่ละช่วง" : "ตั้งเวลาออกแรงและพัก แล้วเริ่มรอบฝึกของคุณ"}</p>
+          <h1>{interval ? copy.intervalTitle : copy.stopwatchTitle}</h1>
+          <p>{!interval ? copy.stopwatchHelp : advanced ? copy.advancedHelp : copy.intervalHelp}</p>
         </div>
 
         <div className="dashboard">
-          <section className="timer-card" aria-label={interval ? "ตัวจับเวลาอินเทอร์วัล" : "สต็อปวอตช์"} data-stage={stage}>
+          <section className="timer-card" aria-label={interval ? copy.intervalTitle : copy.stopwatch} data-stage={stage}>
             <div className="timer-top">
-              <span className="timer-mode"><AudioLines size={17} />{interval ? "เวลาที่เหลือ" : "เวลาสะสม"}</span>
+              <span className="timer-mode"><AudioLines size={17} />{interval ? copy.remaining : copy.elapsed}</span>
               <span className="status" role="status"><span />{status}</span>
             </div>
 
             <div className="timer-readout">
               {interval && <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div>}
-              <CountingClock key={mode} time={display} countsDown={interval} fraction={interval ? "" : `.${String(Math.floor(elapsed / 10) % 100).padStart(2, "0")}`} />
-              {interval && canStart && <div className="round-count">{advanced ? "ช่วง" : "รอบ"} <strong>{phase?.round ?? (advanced ? timeline.length : settings.rounds)}</strong><span>/</span>{advanced ? timeline.length : settings.rounds}</div>}
+              <CountingClock key={mode} time={display} countsDown={interval} fraction={fraction} />
+              {interval && canStart && <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{phase?.round ?? (advanced ? timeline.length : settings.rounds)}</strong><span>/</span>{advanced ? timeline.length : settings.rounds}</div>}
             </div>
 
-            {interval && <Progress className="phase-track" aria-label="ความคืบหน้าของช่วง" value={progress * 100} />}
+            {interval && <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} />}
             <div className="timer-actions">
-              <Button variant="outline" onClick={resetTimer} aria-label="รีเซ็ตเวลา" title="รีเซ็ตเวลา (R)"><RotateCcw /><span>รีเซ็ต</span></Button>
+              <Button variant="outline" onClick={resetTimer} aria-label={copy.resetTimer} title={`${copy.resetTimer} (R)`}><RotateCcw /><span>{copy.reset}</span></Button>
               <Button className="primary-action" onClick={toggleTimer} disabled={!canStart}>{running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-                {running ? "หยุดชั่วคราว" : complete ? "เริ่มใหม่" : paused ? "ทำต่อ" : "เริ่มจับเวลา"}
+                {running ? copy.pause : complete ? copy.restart : paused ? copy.resume : copy.start}
               </Button>
-              <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={interval ? "ข้ามช่วง" : "บันทึกรอบ"}>
-                {interval ? <SkipForward /> : <Flag />}<span>{interval ? "ข้ามช่วง" : "บันทึกรอบ"}</span>
+              <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={interval ? copy.skip : copy.lap}>
+                {interval ? <SkipForward /> : <Flag />}<span>{interval ? copy.skip : copy.lap}</span>
               </Button>
             </div>
           </section>
 
           {interval ? (
-            <aside className="side-panel" aria-label="ตั้งค่าการฝึก">
+            <aside className="side-panel" aria-label={copy.workoutSetup}>
               <div className="panel-section">
-                <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>ตั้งค่าการฝึก</h2></div>
-                <div className="mode-switch interval-style" role="group" aria-label="รูปแบบอินเทอร์วัล">
-                  <Button variant="ghost" aria-pressed={!advanced} disabled={settingsLocked} onClick={() => advanced && updatePlan({ intervalStyle: "short" })}>Short</Button>
-                  <Button variant="ghost" aria-pressed={advanced} disabled={settingsLocked} onClick={() => !advanced && updatePlan({ intervalStyle: "advanced" })}>Advanced</Button>
+                <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>{copy.workoutSetup}</h2></div>
+                <div className="mode-switch interval-style" role="group" aria-label={copy.intervalStyle}>
+                  <Button variant="ghost" aria-pressed={!advanced} disabled={settingsLocked} onClick={() => advanced && updatePlan({ intervalStyle: "short" })}>{copy.short}</Button>
+                  <Button variant="ghost" aria-pressed={advanced} disabled={settingsLocked} onClick={() => !advanced && updatePlan({ intervalStyle: "advanced" })}>{copy.advanced}</Button>
                 </div>
-                {settingsLocked && <p className="settings-hint">รีเซ็ตเวลาเพื่อเปลี่ยนการตั้งค่า</p>}
+                {settingsLocked && <p className="settings-hint">{copy.unlockSetup}</p>}
                 {advanced ? (
-                  <TimelineEditor rows={timeline} locked={settingsLocked} activeIndex={settingsLocked ? phaseIndex : -1}
+                  <TimelineEditor rows={timeline} locked={settingsLocked} activeIndex={settingsLocked ? phaseIndex : -1} copy={copy}
                     onChange={(rows) => updatePlan({ timeline: rows })} />
                 ) : <div className="settings-list">
-                  {fields.map((field) => <SettingRow key={field.key} field={field} value={settings[field.key]} disabled={settingsLocked}
+                  {fields.map((field) => <SettingRow key={field.key} field={field} copy={copy} value={settings[field.key]} disabled={settingsLocked}
                     onChange={(value) => updatePlan({ settings: { ...settings, [field.key]: boundedSetting(field.key, value, settings[field.key]) } })} />)}
                 </div>}
               </div>
               {!advanced && <div className="panel-section preset-section">
-                <div className="panel-heading"><span className="section-icon"><Dumbbell size={19} /></span><h2>โปรแกรมสำเร็จรูป</h2></div>
+                <div className="panel-heading"><span className="section-icon"><Dumbbell size={19} /></span><h2>{copy.presets}</h2></div>
                 <div className="preset-list">
                   {presets.map((preset) => (
                     <Button key={preset.name} variant="outline" disabled={settingsLocked} aria-pressed={activePreset === preset.name} onClick={() => updatePlan({ settings: { ...preset.settings } })}>
-                      <strong>{preset.name}</strong><span>{preset.settings.work} / {preset.settings.rest} วิ</span>
+                      <strong>{preset.name}</strong><span>{preset.settings.work} / {preset.settings.rest} {copy.units.secondShort}</span>
                     </Button>
                   ))}
                 </div>
               </div>}
             </aside>
           ) : (
-            <aside className="side-panel lap-panel" aria-label="เวลาต่อรอบ">
-              <div className="panel-heading"><span className="section-icon"><Flag size={19} /></span><h2>เวลาต่อรอบ</h2></div>
+            <aside className="side-panel lap-panel" aria-label={copy.lapTimes}>
+              <div className="panel-heading"><span className="section-icon"><Flag size={19} /></span><h2>{copy.lapTimes}</h2></div>
               {laps.length ? (
                 <ol className="lap-list">
                   {laps.map((time, index) => {
                     const lap = time - (laps[index - 1] ?? 0);
-                    return <li key={index}><span>รอบ {index + 1}</span><strong>{formatTime(lap)}.{String(Math.floor(lap / 10) % 100).padStart(2, "0")}</strong></li>;
+                    return <li key={index}><span>{copy.lap} {index + 1}</span><strong>{formatTime(lap)}{formatMilliseconds(lap)}</strong></li>;
                   }).reverse()}
                 </ol>
-              ) : <p className="empty-laps">กด “บันทึกรอบ” ระหว่างจับเวลา</p>}
+              ) : <p className="empty-laps">{copy.noLaps}</p>}
             </aside>
           )}
 
           {interval && (
-            <section className="session-summary" aria-label="สรุปโปรแกรม">
-              <div><span className="section-icon"><Timer size={19} /></span><span>เวลารวม<strong>{canStart ? <CountingDuration milliseconds={total} /> : "—"}</strong></span></div>
-              <div><span className="section-icon"><ArrowRight size={19} /></span><span>ช่วงถัดไป<strong>{complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || phaseLabels[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : "จบการฝึก"}</strong></span></div>
+            <section className="session-summary" aria-label={copy.summary}>
+              <div><span className="section-icon"><Timer size={19} /></span><span>{copy.total}<strong>{canStart ? <CountingDuration milliseconds={total} /> : "—"}</strong></span></div>
+              <div><span className="section-icon"><ArrowRight size={19} /></span><span>{copy.next}<strong>{complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || copy.phase[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : copy.workoutEnds}</strong></span></div>
             </section>
           )}
         </div>
 
-        <footer className="shortcuts" aria-label="ปุ่มลัด">
-          <span><kbd>Space</kbd> เริ่ม / หยุด</span><span><kbd>R</kbd> รีเซ็ต</span><span><kbd>F</kbd> เต็มจอ</span>
+        <footer className="shortcuts" aria-label={copy.shortcuts}>
+          <span><kbd>Space</kbd> {copy.startPause}</span><span><kbd>R</kbd> {copy.reset}</span><span><kbd>F</kbd> {copy.fullscreen}</span>
         </footer>
       </main>
     </div>

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import type { Copy } from "@/lib/copy";
 
-export function DurationInput({ id, label, value, max, disabled, invalid, onChange }: {
+export function DurationInput({ id, label, units, value, max, disabled, invalid, onChange }: {
   id?: string;
   label: string;
+  units: Copy["units"];
   value: number;
   max: number;
   disabled?: boolean;
@@ -14,8 +16,8 @@ export function DurationInput({ id, label, value, max, disabled, invalid, onChan
   const minutes = Math.floor(value / 60);
   const seconds = value % 60;
   const parts = [
-    { unit: 60, label: "นาที", shortLabel: "นาที", value: minutes, max: Math.floor(max / 60), other: seconds },
-    { unit: 1, label: "วินาที", shortLabel: "วิ", value: seconds, max: 59, other: minutes * 60 },
+    { unit: 60, label: units.minute, shortLabel: units.minuteShort, value: minutes, max: Math.floor(max / 60), other: seconds },
+    { unit: 1, label: units.second, shortLabel: units.secondShort, value: seconds, max: 59, other: minutes * 60 },
   ];
 
   return (
