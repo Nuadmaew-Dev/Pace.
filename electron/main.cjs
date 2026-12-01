@@ -7,6 +7,10 @@ const { productName } = require("../package.json");
 const origin = "pace://app";
 const root = path.resolve(__dirname, "../out");
 
+function isAppFrame(details) {
+  return details.isMainFrame && details.requestingUrl?.split("#", 1)[0] === `${origin}/`;
+}
+
 if (!app.commandLine.hasSwitch("user-data-dir")) {
   // Keep workouts and preferences under the original Pace profile after rebranding.
   const userData = path.join(app.getPath("appData"), "Pace");
@@ -68,10 +72,10 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle("pace", serveApp);
     session.defaultSession.setPermissionRequestHandler((_contents, permission, reply, details) => {
-      reply((permission === "fullscreen" || permission === "screen-wake-lock") && details.isMainFrame && details.requestingUrl === `${origin}/`);
+      reply((permission === "fullscreen" || permission === "screen-wake-lock") && isAppFrame(details));
     });
     session.defaultSession.setPermissionCheckHandler((_contents, permission, _origin, details) => {
-      return permission === "screen-wake-lock" && details.isMainFrame && details.requestingUrl === `${origin}/`;
+      return permission === "screen-wake-lock" && isAppFrame(details);
     });
     createWindow();
     app.on("activate", () => {

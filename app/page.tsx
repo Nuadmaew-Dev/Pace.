@@ -9,15 +9,21 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { AppSettings } from "@/components/app-settings";
 import { CountingClock } from "@/components/counting-clock";
 import { CountingDuration } from "@/components/counting-duration";
+import { HistoryPage } from "@/components/history-page";
+import { CustomTimerGrid, LayoutStudio } from "@/components/layout-studio";
 import { WorkoutSetup, WorkoutSetupDrawer } from "@/components/workout-setup";
+import { WorkoutsPage } from "@/components/workouts-page";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { productName, version } from "@/package.json";
 import { defaultAppearance, normalizeAppearance, type Appearance } from "@/lib/appearance";
 import { translations } from "@/lib/copy";
 import { defaultCues, defaultDisplay, normalizeCues, normalizeDisplay, type Cues, type Display } from "@/lib/device-preferences";
+import { normalizeLayouts, type SavedLayout } from "@/lib/layout-studio";
+import { pagesTranslations } from "@/lib/pages-copy";
 import { useScreenWakeLock } from "@/lib/use-screen-wake-lock";
 import { mergeWorkoutTemplates, normalizeLibrary, type SavedWorkout, type TemplateWorkout, type Workout } from "@/lib/workout-library";
+import { finishRun, normalizeHistory, runDuration, type HistoryEntry, type WorkoutRun } from "@/lib/workout-history";
 import {
   defaultTimeline, elapsedAt, emptyClock, formatMilliseconds, formatTime, makePlan,
   makeTimelinePlan, normalizeSettings, normalizeTimeline, presets,
@@ -27,10 +33,19 @@ import {
 const storageKey = "pace.preferences";
 const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
 const emptyPlan = { phases: [], total: 0 };
-type Preferences = Workout & { sound: boolean; appearance: Appearance; display: Display; cues: Cues; library: SavedWorkout[] };
+const pages = ["timer", "workouts", "studio", "history"] as const;
+type Page = typeof pages[number];
+function pageFromHash(): Page {
+  return pages.find((page) => `#${page}` === window.location.hash) ?? "timer";
+}
+type Preferences = Workout & {
+  sound: boolean; appearance: Appearance; display: Display; cues: Cues; library: SavedWorkout[];
+  savedLayouts: SavedLayout[]; activeLayoutId: string | null; history: HistoryEntry[]; workoutName: string;
+};
 const initialPreferences: Preferences = {
   settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
   display: defaultDisplay, cues: defaultCues, library: [],
+  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "",
 };
 function savePreferences(preferences: Preferences) {
   try {
@@ -42,12 +57,15 @@ function savePreferences(preferences: Preferences) {
 }
 
 export default function Home() {
+  const [page, setPage] = useState<Page>("timer");
   const [mode, setMode] = useState<"interval" | "stopwatch">("interval");
   const [preferences, setPreferences] = useState(initialPreferences);
   const currentPreferences = useRef(initialPreferences);
-  const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library } = preferences;
-  const fullLayout = displayOptions.layout === "full";
+  const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName } = preferences;
+  const activeLayout = savedLayouts.find((layout) => layout.id === activeLayoutId);
+  const fullLayout = displayOptions.layout === "full" && !activeLayout;
   const copy = translations[appearance.language];
+  const words = pagesTranslations[appearance.language];
   const [storageFailed, setStorageFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [compactHeader, setCompactHeader] = useState(false);
@@ -57,6 +75,7 @@ export default function Home() {
   const [now, setNow] = useState(0);
   const audioContext = useRef<AudioContext | null>(null);
   const lastCue = useRef<{ index: number; seconds: number } | null>(null);
+  const workoutRun = useRef<WorkoutRun | null>(null);
 
   const interval = mode === "interval";
   const advanced = intervalStyle === "advanced";
@@ -77,6 +96,7 @@ export default function Home() {
   const settingsLocked = intervalStarted && elapsedAt(intervalClock, now) < total;
   const running = (interval ? intervalClock : stopwatchClock).startedAt !== null && !complete;
   const paused = !running && !complete && (interval ? intervalStarted : stopwatchClock.elapsed > 0);
+  const canLoad = !settingsLocked && (interval || !running);
   const displayedMs = interval ? (phase ? phase.end - elapsed : 0) : elapsed;
   const display = canStart ? formatTime(displayedMs) : "--:--";
   const fraction = displayOptions.milliseconds ? (canStart ? formatMilliseconds(displayedMs) : ".---") : "";
@@ -98,6 +118,10 @@ export default function Home() {
           display: normalizeDisplay(saved.display),
           cues: normalizeCues(saved.cues),
           library: normalizeLibrary(saved.library),
+          savedLayouts: normalizeLayouts(saved.savedLayouts),
+          activeLayoutId: typeof saved.activeLayoutId === "string" ? saved.activeLayoutId : null,
+          history: normalizeHistory(saved.history),
+          workoutName: typeof saved.workoutName === "string" ? saved.workoutName.slice(0, 48) : "",
         };
         currentPreferences.current = loaded;
         setPreferences(loaded);
@@ -111,12 +135,29 @@ export default function Home() {
     function onScroll() {
       setCompactHeader(window.scrollY > 24);
     }
+    function onNavigation() { setPage(pageFromHash()); }
+    function onPageHide() {
+      const run = workoutRun.current;
+      if (!run) return;
+      const entry = finishRun(run, performance.now(), false);
+      if (!entry.elapsed) return;
+      workoutRun.current = null;
+      const current = currentPreferences.current;
+      savePreferences({ ...current, history: [entry, ...current.history] });
+    }
     onScroll();
+    onNavigation();
     document.addEventListener("fullscreenchange", onFullscreen);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("popstate", onNavigation);
+    window.addEventListener("hashchange", onNavigation);
+    window.addEventListener("pagehide", onPageHide);
     return () => {
       document.removeEventListener("fullscreenchange", onFullscreen);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("popstate", onNavigation);
+      window.removeEventListener("hashchange", onNavigation);
+      window.removeEventListener("pagehide", onPageHide);
     };
   }, []);
 
@@ -129,9 +170,9 @@ export default function Home() {
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => setNow(performance.now()), 20);
+    const timer = window.setInterval(() => setNow(performance.now()), page === "timer" ? 20 : 100);
     return () => window.clearInterval(timer);
-  }, [running]);
+  }, [running, page]);
 
   useScreenWakeLock(running && displayOptions.keepAwake);
 
@@ -183,6 +224,34 @@ export default function Home() {
     setIntervalClock(emptyClock);
   }
 
+  function navigate(next: Page) {
+    if (page === next) return;
+    window.history.pushState(null, "", next === "timer" ? window.location.pathname : `#${next}`);
+    setPage(next);
+    setNow(performance.now());
+    window.scrollTo(0, 0);
+  }
+
+  function useWorkout(entry: TemplateWorkout, returnToTimer = true) {
+    if (!canLoad) return;
+    updatePreferences({ ...entry.workout, workoutName: entry.name });
+    setIntervalClock(emptyClock);
+    setMode("interval");
+    if (returnToTimer) navigate("timer");
+  }
+
+  function rememberRun(time: number, completed: boolean, overshoot = 0) {
+    const run = workoutRun.current;
+    if (!run) return;
+    workoutRun.current = null;
+    const entry = finishRun(run, time, completed, overshoot);
+    if (entry.elapsed || completed) updatePreferences((current) => ({ history: [entry, ...current.history] }));
+  }
+
+  useEffect(() => {
+    if (complete) rememberRun(now, true, Math.max(0, elapsed - total));
+  });
+
   function toggleSound() {
     if (!sound) activateAudio();
     updatePreferences({ sound: !sound });
@@ -206,6 +275,20 @@ export default function Home() {
     const clock = interval ? intervalClock : stopwatchClock;
     const setClock = interval ? setIntervalClock : setStopwatchClock;
     const currentElapsed = elapsedAt(clock, time);
+    if (interval) {
+      if (complete) rememberRun(time, true, Math.max(0, currentElapsed - total));
+      const run = workoutRun.current;
+      if (complete || clock.startedAt === null) {
+        workoutRun.current = run ? { ...run, runningSince: time } : {
+          id: crypto.randomUUID(), name: workoutName || words.untitled, workout: { settings, intervalStyle, timeline },
+          startedAt: Date.now(), elapsed: 0, runningSince: time, skipped: false,
+        };
+      } else if (currentElapsed >= total) {
+        rememberRun(time, true, currentElapsed - total);
+      } else if (run) {
+        workoutRun.current = { ...run, elapsed: runDuration(run, time), runningSince: null };
+      }
+    }
     if (interval && complete) {
       lastCue.current = null;
       setClock({ elapsed: 0, startedAt: time });
@@ -217,7 +300,12 @@ export default function Home() {
   }
 
   function resetTimer() {
-    if (interval) setIntervalClock(emptyClock);
+    if (interval) {
+      const time = performance.now();
+      const duration = elapsedAt(intervalClock, time);
+      rememberRun(time, duration >= total, Math.max(0, duration - total));
+      setIntervalClock(emptyClock);
+    }
     else {
       setStopwatchClock(emptyClock);
       setLaps([]);
@@ -230,7 +318,11 @@ export default function Home() {
     if (interval) {
       if (!running && !paused) return;
       const current = phases.find((item) => item.end > elapsedAt(intervalClock, time));
-      if (current) setIntervalClock({ elapsed: current.end, startedAt: running ? time : null });
+      if (current) {
+        if (workoutRun.current) workoutRun.current.skipped = true;
+        if (current.end === total) rememberRun(time, true);
+        setIntervalClock({ elapsed: current.end, startedAt: running ? time : null });
+      }
     } else if (running) {
       setLaps((entries) => [...entries, elapsedAt(stopwatchClock, time)]);
     }
@@ -245,6 +337,7 @@ export default function Home() {
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (page !== "timer" && event.code !== "KeyF") return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input, textarea, [data-slot=select-trigger], [role=listbox]"))) return;
       if (event.code === "Space" && !(event.target instanceof HTMLElement && event.target.closest("button, a"))) {
         event.preventDefault();
@@ -262,13 +355,45 @@ export default function Home() {
   const setupProps = {
     workout, copy, locked: settingsLocked, canSave: canStart, activeId: settingsLocked ? phase?.sourceId : undefined, library,
     onChange: updatePlan,
+    onLoad: (entry: SavedWorkout) => useWorkout(entry, false),
     onSave: (name: string) => updatePreferences((current) => ({ library: [...current.library, { id: crypto.randomUUID(), name, workout }] })),
     onDelete: (id: string) => updatePreferences((current) => ({ library: current.library.filter((entry) => entry.id !== id) })),
     onImport: (templates: TemplateWorkout[]) => updatePreferences((current) => ({ library: mergeWorkoutTemplates(current.library, templates) })),
   };
+  const stageReadout = interval ? <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div> : null;
+  const counters = interval && canStart && displayOptions.rounds ? (
+    <div className="stage-counters">
+      <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{currentStage}</strong><span>/</span>{stageTotal}</div>
+      {hasRepeatGroup && <div className="stage-detail">{copy.overallStage} {complete ? phases.length : phaseIndex + 1} / {phases.length}</div>}
+    </div>
+  ) : null;
+  const controls = (
+    <div className="timer-actions">
+      <Button variant="outline" onClick={resetTimer} aria-label={copy.resetTimer} title={`${copy.resetTimer} (R)`}><RotateCcw /><span>{copy.reset}</span></Button>
+      <Button className="primary-action" onClick={toggleTimer} disabled={!canStart}>{running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+        {running ? copy.pause : complete ? copy.restart : paused ? copy.resume : copy.start}
+      </Button>
+      <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={interval ? copy.skip : copy.lap}>
+        {interval ? <SkipForward /> : <Flag />}<span>{interval ? copy.skip : copy.lap}</span>
+      </Button>
+    </div>
+  );
+  const progressBar = interval && displayOptions.progress ? <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} /> : null;
+  const clockReadout = <CountingClock key={mode} time={display} countsDown={interval} fraction={fraction} animation={displayOptions.animation} />;
+  const nextLabel = complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || copy.phase[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : copy.workoutEnds;
+  const totalLabel = canStart ? <CountingDuration milliseconds={total} /> : "—";
+  const timerTop = (
+    <div className="timer-top">
+      <span className="timer-mode"><AudioLines size={17} />{interval ? copy.remaining : copy.elapsed}</span>
+      <div className="timer-top-actions">
+        <span className="status" role="status"><span />{status}</span>
+        {interval && <WorkoutSetupDrawer copy={copy} description={advanced ? copy.advancedHelp : copy.intervalHelp}><WorkoutSetup {...setupProps} /></WorkoutSetupDrawer>}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="shell" data-layout={displayOptions.layout}
+    <div className="shell" data-layout={page === "timer" ? activeLayout ? "custom" : displayOptions.layout : "full"}
       style={{ "--digit-scale": displayOptions.size === "auto" ? 1 : displayOptions.size / 100 } as CSSProperties}>
       <header className="header" data-compact={compactHeader || undefined}>
         <div className="header-content">
@@ -279,62 +404,80 @@ export default function Home() {
               <span className="brand-version">v{version}</span>
             </span>
           </div>
-          <nav className="mode-switch" aria-label={copy.timerMode}>
-            <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />{copy.interval}</Button>
-            <Button variant="ghost" aria-pressed={!interval} disabled={interval && running} onClick={() => setMode("stopwatch")}><Watch />{copy.stopwatch}</Button>
+          <nav className="mode-switch page-nav" aria-label={words.pages}>
+            {pages.map((view) => (
+              <Button key={view} variant="ghost" aria-current={page === view ? "page" : undefined}
+                data-running={view === "timer" && running && page !== "timer" ? true : undefined} onClick={() => navigate(view)}>{words[view]}</Button>
+            ))}
           </nav>
           <div className="header-actions">
             <Button size="icon" variant="outline" aria-label={copy.sound} aria-pressed={sound} title={sound ? copy.mute : copy.unmute} onClick={toggleSound}>{sound ? <Volume2 /> : <VolumeX />}</Button>
             <Button size="icon" variant="outline" aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen} title={`${fullscreen ? copy.exitFullscreen : copy.fullscreen} (F)`} onClick={toggleFullscreen}>{fullscreen ? <Minimize /> : <Maximize />}</Button>
             <AppSettings value={appearance} display={displayOptions} cues={cues} copy={copy}
               onChange={(value) => updatePreferences({ appearance: value })}
-              onDisplayChange={(value) => updatePreferences({ display: value })}
+              onDisplayChange={(value) => updatePreferences({ display: value,
+                ...(value === defaultDisplay || value.layout !== displayOptions.layout ? { activeLayoutId: null } : {}) })}
               onCuesChange={(value) => updatePreferences({ cues: value })}
               onSoundPreview={(kind) => { void activateAudio()?.then(() => playCue(kind, true)); }} />
           </div>
         </div>
       </header>
 
-      <main className="workspace page-transition" key={mode}>
+      <main className="workspace page-transition" key={page === "timer" ? `timer-${mode}` : page}>
         {storageFailed && <p className="storage-status" role="status">{copy.storageFailed}</p>}
-        <div className="page-heading">
-          <h1>{interval ? copy.intervalTitle : copy.stopwatchTitle}</h1>
-          <p>{!interval ? copy.stopwatchHelp : advanced ? copy.advancedHelp : copy.intervalHelp}</p>
+        {page === "workouts" && <WorkoutsPage entries={library} copy={copy} words={words} locked={!canLoad}
+          canSaveCurrent={plan !== null} onSave={(entry) => updatePreferences((current) => ({
+            library: current.library.some(({ id }) => id === entry.id) ? current.library.map((item) => item.id === entry.id ? entry : item) : [...current.library, entry],
+          }))}
+          onSaveCurrent={setupProps.onSave} onUse={useWorkout} onDelete={setupProps.onDelete} onImport={setupProps.onImport} />}
+        {page === "history" && <HistoryPage entries={history} copy={copy} words={words} locale={appearance.language === "th" ? "th-TH" : "en"}
+          locked={!canLoad} onUse={useWorkout} onDelete={(id) => updatePreferences((current) => ({ history: current.history.filter((entry) => entry.id !== id) }))} />}
+        {page === "studio" && <LayoutStudio entries={savedLayouts} activeId={activeLayoutId} builtIn={displayOptions.layout} copy={copy} words={words}
+          onSave={(layout) => updatePreferences((current) => ({
+            savedLayouts: current.savedLayouts.some(({ id }) => id === layout.id)
+              ? current.savedLayouts.map((entry) => entry.id === layout.id ? layout : entry) : [...current.savedLayouts, layout],
+          }))}
+          onApply={(id) => { updatePreferences({ activeLayoutId: id }); navigate("timer"); }}
+          onDelete={(id) => updatePreferences((current) => ({ savedLayouts: current.savedLayouts.filter((layout) => layout.id !== id),
+            activeLayoutId: current.activeLayoutId === id ? null : current.activeLayoutId }))} />}
+        {page === "timer" && <>
+        <div className="timer-heading">
+          <div className="page-heading">
+            <h1>{interval ? copy.intervalTitle : copy.stopwatchTitle}</h1>
+            <p>{!interval ? copy.stopwatchHelp : advanced ? copy.advancedHelp : copy.intervalHelp}</p>
+          </div>
+          <div className="timer-toolbar">
+            <nav className="mode-switch" aria-label={copy.timerMode}>
+              <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />{copy.interval}</Button>
+              <Button variant="ghost" aria-pressed={!interval} disabled={interval && running} onClick={() => setMode("stopwatch")}><Watch />{copy.stopwatch}</Button>
+            </nav>
+            {activeLayout && <Button variant="ghost" onClick={() => navigate("studio")}>{activeLayout.name}</Button>}
+          </div>
         </div>
 
-        <div className="dashboard">
+        {activeLayout ? (
+          <section className="custom-timer" aria-label={interval ? copy.intervalTitle : copy.stopwatch} data-stage={stage}>
+            {timerTop}
+            <CustomTimerGrid widgets={activeLayout.widgets} stage={stage} content={{
+              clock: <div className="timer-readout">{clockReadout}</div>,
+              stage: interval ? <>{stageReadout}{counters}</> : null,
+              controls,
+              progress: progressBar ? <><span className="widget-caption">{copy.progress}</span>{progressBar}</> : null,
+              next: interval && displayOptions.next ? <><span className="widget-caption">{copy.next}</span><strong>{nextLabel}</strong></> : null,
+              total: interval ? <><span className="widget-caption">{copy.total}</span><strong>{totalLabel}</strong></> : null,
+            }} />
+          </section>
+        ) : <div className="dashboard">
           <section className="timer-card" aria-label={interval ? copy.intervalTitle : copy.stopwatch} data-stage={stage}>
-            <div className="timer-top">
-              <span className="timer-mode"><AudioLines size={17} />{interval ? copy.remaining : copy.elapsed}</span>
-              <div className="timer-top-actions">
-                <span className="status" role="status"><span />{status}</span>
-                {interval && <WorkoutSetupDrawer copy={copy} description={advanced ? copy.advancedHelp : copy.intervalHelp}>
-                  <WorkoutSetup {...setupProps} />
-                </WorkoutSetupDrawer>}
-              </div>
-            </div>
+            {timerTop}
 
             <div className="timer-readout">
-              {interval && <div className="phase-pill" aria-live="polite"><StageIcon size={16} /><span>{phaseName}</span></div>}
-              <CountingClock key={mode} time={display} countsDown={interval} fraction={fraction} animation={displayOptions.animation} />
-              {interval && canStart && displayOptions.rounds && (
-                <>
-                  <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{currentStage}</strong><span>/</span>{stageTotal}</div>
-                  {hasRepeatGroup && <div className="stage-detail">{copy.overallStage} {complete ? phases.length : phaseIndex + 1} / {phases.length}</div>}
-                </>
-              )}
+              {stageReadout}
+              {clockReadout}
+              {counters}
             </div>
-
-            {interval && displayOptions.progress && <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} />}
-            <div className="timer-actions">
-              <Button variant="outline" onClick={resetTimer} aria-label={copy.resetTimer} title={`${copy.resetTimer} (R)`}><RotateCcw /><span>{copy.reset}</span></Button>
-              <Button className="primary-action" onClick={toggleTimer} disabled={!canStart}>{running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-                {running ? copy.pause : complete ? copy.restart : paused ? copy.resume : copy.start}
-              </Button>
-              <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={interval ? copy.skip : copy.lap}>
-                {interval ? <SkipForward /> : <Flag />}<span>{interval ? copy.skip : copy.lap}</span>
-              </Button>
-            </div>
+            {progressBar}
+            {controls}
           </section>
 
           {fullLayout && (interval ? (
@@ -357,15 +500,16 @@ export default function Home() {
 
           {interval && (fullLayout || displayOptions.next) && (
             <section className="session-summary" aria-label={copy.summary}>
-              {fullLayout && <div><span className="section-icon"><Timer size={19} /></span><span>{copy.total}<strong>{canStart ? <CountingDuration milliseconds={total} /> : "—"}</strong></span></div>}
-              {displayOptions.next && <div><span className="section-icon"><ArrowRight size={19} /></span><span>{copy.next}<strong>{complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || copy.phase[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : copy.workoutEnds}</strong></span></div>}
+              {fullLayout && <div><span className="section-icon"><Timer size={19} /></span><span>{copy.total}<strong>{totalLabel}</strong></span></div>}
+              {displayOptions.next && <div><span className="section-icon"><ArrowRight size={19} /></span><span>{copy.next}<strong>{nextLabel}</strong></span></div>}
             </section>
           )}
-        </div>
+        </div>}
 
         <footer className="shortcuts" aria-label={copy.shortcuts}>
           <span><kbd>Space</kbd> {copy.startPause}</span><span><kbd>R</kbd> {copy.reset}</span><span><kbd>F</kbd> {copy.fullscreen}</span>
         </footer>
+        </>}
       </main>
     </div>
   );

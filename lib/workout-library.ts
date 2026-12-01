@@ -1,13 +1,20 @@
-import { limits, maxRepeats, normalizeSettings, normalizeTimeline, parseDuration, phaseKinds, type IntervalStyle, type Settings, type TimelineItem } from "./timing";
+import { defaultTimeline, limits, maxRepeats, normalizeSettings, normalizeTimeline, parseDuration, phaseKinds, presets, type IntervalStyle, type Settings, type TimelineItem } from "./timing";
 
 export type Workout = { settings: Settings; intervalStyle: IntervalStyle; timeline: TimelineItem[] };
 export type SavedWorkout = { id: string; name: string; workout: Workout };
 export type TemplateWorkout = Pick<SavedWorkout, "name" | "workout">;
+export const defaultWorkout: Workout = { settings: presets[0].settings, intervalStyle: "short", timeline: defaultTimeline };
 export const maxTemplateBytes = 2 * 1024 * 1024;
 const templateFormat = "nuadmaew-pace-workouts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function normalizeWorkout(value: unknown): Workout | null {
+  if (!isRecord(value)) return null;
+  return { settings: normalizeSettings(value.settings), timeline: normalizeTimeline(value.timeline),
+    intervalStyle: value.intervalStyle === "advanced" ? "advanced" : "short" };
 }
 
 export function exportWorkoutTemplates(entries: TemplateWorkout[]) {
@@ -81,10 +88,11 @@ export function normalizeLibrary(value: unknown): SavedWorkout[] {
   return value.flatMap((entry): SavedWorkout[] => {
     if (typeof entry?.id !== "string" || typeof entry.name !== "string" || !entry.name.trim() || !entry.workout || ids.has(entry.id)) return [];
     ids.add(entry.id);
-    const { settings, intervalStyle, timeline } = entry.workout;
+    const workout = normalizeWorkout(entry.workout);
+    if (!workout) return [];
     return [{
       id: entry.id, name: entry.name.trim().slice(0, 48),
-      workout: { settings: normalizeSettings(settings), intervalStyle: intervalStyle === "advanced" ? "advanced" : "short", timeline: normalizeTimeline(timeline) },
+      workout,
     }];
   });
 }

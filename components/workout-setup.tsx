@@ -55,10 +55,11 @@ function SettingRow({ field, copy, value, disabled, onChange }: {
   );
 }
 
-export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library, inline, onChange, onSave, onDelete, onImport }: {
-  workout: Workout; copy: Copy; locked: boolean; canSave: boolean; activeId?: string; library: SavedWorkout[]; inline?: boolean;
+export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library, inline, showLibrary = true, onChange, onLoad, onSave, onDelete, onImport }: {
+  workout: Workout; copy: Copy; locked: boolean; canSave: boolean; activeId?: string; library: SavedWorkout[]; inline?: boolean; showLibrary?: boolean;
   onChange: (changes: Partial<Workout>) => void; onSave: (name: string) => void; onDelete: (id: string) => void;
   onImport: (entries: TemplateWorkout[]) => void;
+  onLoad?: (entry: SavedWorkout) => void;
 }) {
   const { settings, intervalStyle, timeline } = workout;
   const advanced = intervalStyle === "advanced";
@@ -68,7 +69,8 @@ export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library
     <>
       <div className="panel-section">
         {inline && <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>{copy.workoutSetup}</h2></div>}
-        <WorkoutLibrary entries={library} copy={copy} locked={locked} canSave={canSave} onSave={onSave} onLoad={onChange} onDelete={onDelete} onImport={onImport} />
+        {showLibrary && <WorkoutLibrary entries={library} copy={copy} locked={locked} canSave={canSave} onSave={onSave}
+          onLoad={(entry) => onLoad ? onLoad(entry) : onChange(entry.workout)} onDelete={onDelete} onImport={onImport} />}
         <div className="mode-switch interval-style" role="group" aria-label={copy.intervalStyle}>
           <Button variant="ghost" aria-pressed={!advanced} disabled={locked} onClick={() => advanced && onChange({ intervalStyle: "short" })}>{copy.short}</Button>
           <Button variant="ghost" aria-pressed={advanced} disabled={locked} onClick={() => !advanced && onChange({ intervalStyle: "advanced" })}>{copy.advanced}</Button>

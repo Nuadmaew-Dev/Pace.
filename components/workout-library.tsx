@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
 import type { Copy } from "@/lib/copy";
-import { exportWorkoutTemplates, maxTemplateBytes, parseWorkoutTemplates, type SavedWorkout, type TemplateWorkout, type Workout } from "@/lib/workout-library";
+import { exportWorkoutTemplates, maxTemplateBytes, parseWorkoutTemplates, type SavedWorkout, type TemplateWorkout } from "@/lib/workout-library";
 
 export function WorkoutLibrary({ entries, copy, locked, canSave, onSave, onLoad, onDelete, onImport }: {
   entries: SavedWorkout[]; copy: Copy; locked: boolean; canSave: boolean;
-  onSave: (name: string) => void; onLoad: (workout: Workout) => void; onDelete: (id: string) => void;
+  onSave: (name: string) => void; onLoad: (entry: SavedWorkout) => void; onDelete: (id: string) => void;
   onImport: (entries: TemplateWorkout[]) => void;
 }) {
   const [name, setName] = useState("");
@@ -92,7 +92,7 @@ export function WorkoutLibrary({ entries, copy, locked, canSave, onSave, onLoad,
                 {entries.map((entry) => (
                   <li key={entry.id}>
                     <div><strong>{entry.name}</strong><span>{copy[entry.workout.intervalStyle]}</span></div>
-                    <Dialog.Close asChild><Button variant="outline" disabled={locked || importing} onClick={() => onLoad(entry.workout)}>{copy.load}</Button></Dialog.Close>
+                    <Dialog.Close asChild><Button variant="outline" disabled={locked || importing} onClick={() => onLoad(entry)}>{copy.load}</Button></Dialog.Close>
                     <Button size="icon" variant="ghost" disabled={importing} title={copy.exportWorkout(entry.name)} aria-label={copy.exportWorkout(entry.name)} onClick={() => exportEntries([entry])}><Download /></Button>
                     <ConfirmAction trigger={<Button variant="ghost" disabled={importing}>{copy.remove}</Button>} title={copy.deleteWorkout}
                       description={copy.deleteWorkoutNote} cancel={copy.cancel} confirm={copy.remove} onConfirm={() => onDelete(entry.id)} />

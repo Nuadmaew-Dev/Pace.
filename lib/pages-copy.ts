@@ -1,0 +1,53 @@
+import type { Language } from "./appearance";
+
+const en = {
+  pages: "Pages", timer: "Timer", workouts: "Workouts", history: "History", studio: "Layout Studio",
+  workoutsIntro: "Find a saved workout or build one before starting the timer.",
+  studioIntro: "Arrange and resize the blocks, then save a layout to use on the timer.",
+  historyIntro: "Review your interval sessions and repeat a workout from its saved settings.",
+  search: "Search workouts", newWorkout: "New workout", editWorkout: "Edit workout", useWorkout: "Load into timer",
+  noMatches: "No workouts match your search.", saveChanges: "Save changes", untitled: "Untitled workout",
+  finishCurrent: "Reset or finish the current timer before loading another workout.",
+  workoutPreview: "Workout preview", plannedSteps: (n: number) => `${n} timed ${n === 1 ? "stage" : "stages"}`,
+  plannedRepeats: (n: number) => `× ${n}`, invalidWorkout: "Set a valid duration for every stage before saving.",
+  noHistory: "Your completed and ended-early interval sessions will appear here.",
+  actualTime: "Active time", completed: "Completed", early: "Ended early", repeatWorkout: "Repeat workout",
+  historyRemove: "Remove this session?", historyRemoveNote: "This removes the session from History.",
+  layoutName: "Layout name", startFrom: "Start from", savedLayouts: "Saved layouts", newLayout: "New layout",
+  noLayouts: "Save a layout to switch back to it later.", saveLayout: "Save new layout", useLayout: "Apply to timer",
+  builtIn: "Use built-in layout", activeLayout: "In use", lockedLayout: "Locked", editableLayout: "Editing",
+  unlockLayout: "Unlock layout", lockLayout: "Lock layout", layoutRemove: "Delete this layout?",
+  layoutRemoveNote: "If this layout is in use, the timer will return to the built-in layout.",
+  duplicateLayout: "A saved layout already uses that name.",
+  width: "Width", height: "Height", showWidget: "Show block", moveBefore: "Move earlier", moveAfter: "Move later",
+  dragBlock: (name: string) => `Drag ${name} to rearrange`,
+  widgets: { clock: "Clock", stage: "Current stage", controls: "Controls", progress: "Progress", next: "Next stage", total: "Total time" },
+};
+
+export type PagesCopy = typeof en;
+export const pagesTranslations: Record<Language, PagesCopy> = {
+  en,
+  th: {
+    pages: "หน้า", timer: "ตัวจับเวลา", workouts: "โปรแกรมฝึก", history: "ประวัติ", studio: "จัดหน้าปัด",
+    workoutsIntro: "ค้นหาโปรแกรมที่บันทึกไว้หรือสร้างใหม่ก่อนเริ่มจับเวลา",
+    studioIntro: "จัดตำแหน่งและขนาดของบล็อก แล้วบันทึกหน้าปัดเพื่อนำไปใช้กับตัวจับเวลา",
+    historyIntro: "ดูการฝึกที่ผ่านมาและฝึกซ้ำด้วยโปรแกรมเดิมของครั้งนั้น",
+    search: "ค้นหาโปรแกรมฝึก", newWorkout: "โปรแกรมใหม่", editWorkout: "แก้ไขโปรแกรม", useWorkout: "โหลดไปที่ตัวจับเวลา",
+    noMatches: "ไม่พบโปรแกรมที่ตรงกับคำค้น", saveChanges: "บันทึกการแก้ไข", untitled: "โปรแกรมไม่มีชื่อ",
+    finishCurrent: "รีเซ็ตหรือจบการจับเวลาปัจจุบันก่อนโหลดโปรแกรมอื่น",
+    workoutPreview: "ตัวอย่างโปรแกรม", plannedSteps: (n) => `${n} ช่วงจับเวลา`,
+    plannedRepeats: (n) => `× ${n}`, invalidWorkout: "ตั้งเวลาของทุกช่วงให้ถูกต้องก่อนบันทึก",
+    noHistory: "การฝึกที่เล่นครบหรือจบก่อนกำหนดจะแสดงที่นี่",
+    actualTime: "เวลาที่ฝึกจริง", completed: "ครบโปรแกรม", early: "จบก่อน", repeatWorkout: "ฝึกซ้ำ",
+    historyRemove: "ลบการฝึกนี้หรือไม่", historyRemoveNote: "รายการนี้จะถูกลบจากประวัติ",
+    layoutName: "ชื่อหน้าปัด", startFrom: "เริ่มจาก", savedLayouts: "หน้าปัดที่บันทึกไว้", newLayout: "หน้าปัดใหม่",
+    noLayouts: "บันทึกหน้าปัดเพื่อเรียกใช้ครั้งต่อไป", saveLayout: "บันทึกหน้าปัดใหม่", useLayout: "ใช้กับตัวจับเวลา",
+    builtIn: "ใช้หน้าปัดสำเร็จรูป", activeLayout: "กำลังใช้", lockedLayout: "ล็อกแล้ว", editableLayout: "กำลังแก้ไข",
+    unlockLayout: "ปลดล็อกหน้าปัด", lockLayout: "ล็อกหน้าปัด", layoutRemove: "ลบหน้าปัดนี้หรือไม่",
+    layoutRemoveNote: "ถ้ากำลังใช้หน้าปัดนี้ ตัวจับเวลาจะกลับไปใช้แบบสำเร็จรูป",
+    duplicateLayout: "มีหน้าปัดที่ใช้ชื่อนี้แล้ว",
+    width: "ความกว้าง", height: "ความสูง", showWidget: "แสดงบล็อก", moveBefore: "เลื่อนก่อน", moveAfter: "เลื่อนหลัง",
+    dragBlock: (name) => `ลากเพื่อย้าย${name}`,
+    widgets: { clock: "นาฬิกา", stage: "ช่วงปัจจุบัน", controls: "ปุ่มควบคุม", progress: "ความคืบหน้า", next: "ช่วงถัดไป", total: "เวลารวม" },
+  },
+};
