@@ -295,7 +295,7 @@ button:not(:disabled) { cursor: pointer; }
 .timeline-list { position: relative; display: grid; gap: 7px; max-height: 355px; overflow-y: auto; }
 .timeline-row { padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
 .timeline-row[aria-current="step"] { border-color: var(--accent-line); background: var(--highlight); }
-.timeline-row-top { display: grid; grid-template-columns: 26px minmax(0, 1fr) repeat(3, 27px); gap: 2px; align-items: center; }
+.timeline-row-top { display: grid; grid-template-columns: 26px minmax(0, 1fr) repeat(4, 27px); gap: 2px; align-items: center; }
 .timeline-index { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; background: var(--highlight); color: var(--accent-ink); font-size: 11px; font-weight: 800; }
 .timeline-row-top input { width: 100%; padding: 4px 5px; text-align: left; font-size: 13px; font-weight: 700; }
 .timeline-row-top input::placeholder { color: var(--muted); }

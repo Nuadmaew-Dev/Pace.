@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Repeat2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy as CopyIcon, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DurationInput } from "@/components/ui/duration-input";
@@ -17,16 +17,32 @@ function move<T>(items: T[], index: number, direction: -1 | 1) {
   return next;
 }
 
+function insertAfter<T>(items: T[], index: number, item: T) {
+  return [...items.slice(0, index + 1), item, ...items.slice(index + 1)];
+}
+
+function copyStage(row: TimelineRow): TimelineRow {
+  return { ...row, id: crypto.randomUUID() };
+}
+
+function copyItem(item: TimelineItem): TimelineItem {
+  return item.kind === "group"
+    ? { ...item, id: crypto.randomUUID(), rows: item.rows.map(copyStage) }
+    : copyStage(item);
+}
+
 type ItemActions = {
   copy: Copy; number: number | string; locked: boolean; first: boolean; last: boolean; only: boolean;
-  onMove: (direction: -1 | 1) => void; onRemove: () => void;
+  onMove: (direction: -1 | 1) => void; onDuplicate: () => void; onRemove: () => void;
 };
 
-function Reorder({ copy, number, locked, first, last, only, onMove, onRemove }: ItemActions) {
+function ItemControls({ copy, number, locked, first, last, only, group, onMove, onDuplicate, onRemove }: ItemActions & { group?: boolean }) {
   return (
     <>
       <Button size="icon" variant="ghost" aria-label={copy.stageUp(number)} title={copy.moveUp} disabled={locked || first} onClick={() => onMove(-1)}><ArrowUp /></Button>
       <Button size="icon" variant="ghost" aria-label={copy.stageDown(number)} title={copy.moveDown} disabled={locked || last} onClick={() => onMove(1)}><ArrowDown /></Button>
+      <Button size="icon" variant="ghost" aria-label={group ? copy.duplicateGroup(number) : copy.duplicateStage(number)}
+        title={copy.duplicate} disabled={locked} onClick={onDuplicate}><CopyIcon /></Button>
       <Button size="icon" variant="ghost" aria-label={copy.stageRemove(number)} title={copy.removeStage} disabled={locked || only} onClick={onRemove}><Trash2 /></Button>
     </>
   );
@@ -43,7 +59,7 @@ function StageRow({ row, active, onEdit, ...actions }: ItemActions & {
         <span className="timeline-index" aria-label={`${copy.stage} ${number}`}>{number}</span>
         <Input aria-label={copy.stageName(number)} maxLength={60} value={row.title} placeholder={copy.phase[row.kind]} disabled={locked}
           onChange={(event) => onEdit({ ...row, title: event.target.value })} />
-        <Reorder {...actions} />
+        <ItemControls {...actions} />
       </div>
       <div className="timeline-row-fields">
         <Select value={row.kind} disabled={locked} onValueChange={(kind) => onEdit({ ...row, kind: kind as PhaseKind })}>
@@ -104,18 +120,20 @@ export function TimelineEditor({ items, locked, activeId, copy, onChange }: {
           const actions = {
             copy, number, locked, first: index === 0, last: index === items.length - 1, only: items.length === 1,
             onMove: (direction: -1 | 1) => onChange(move(items, index, direction)),
+            onDuplicate: () => onChange(insertAfter(items, index, copyItem(item))),
             onRemove: () => onChange(items.filter((_, position) => position !== index)),
           };
           if (item.kind !== "group") return <StageRow key={item.id} row={item} active={item.id === activeId} {...actions} onEdit={(row) => replace(index, row)} />;
           return (
             <li key={item.id} className="repeat-group" aria-label={`${copy.repeatGroup} ${number}`}>
-              <div className="timeline-row-top"><span className="timeline-index"><Repeat2 size={14} /></span><strong>{copy.repeatGroup}</strong><Reorder {...actions} /></div>
+              <div className="timeline-row-top"><span className="timeline-index"><Repeat2 size={14} /></span><strong>{copy.repeatGroup}</strong><ItemControls {...actions} group /></div>
               <RepeatCount value={item.repeat} label={copy.repeats} locked={locked} onChange={(repeat) => replace(index, { ...item, repeat })} />
               <ol className="group-stages">
                 {item.rows.map((row, rowIndex) => (
                   <StageRow key={row.id} row={row} active={row.id === activeId} copy={copy} number={`${number}.${rowIndex + 1}`} locked={locked}
                     first={rowIndex === 0} last={rowIndex === item.rows.length - 1} only={item.rows.length === 1}
                     onMove={(direction) => replace(index, { ...item, rows: move(item.rows, rowIndex, direction) })}
+                    onDuplicate={() => replace(index, { ...item, rows: insertAfter(item.rows, rowIndex, copyStage(row)) })}
                     onRemove={() => replace(index, { ...item, rows: item.rows.filter((_, position) => position !== rowIndex) })}
                     onEdit={(update) => replace(index, { ...item, rows: item.rows.map((entry) => entry.id === row.id ? update : entry) })} />
                 ))}

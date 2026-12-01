@@ -16,6 +16,7 @@ export type Copy = {
   decrease: (name: string) => string; increase: (name: string) => string;
   stageName: (n: number | string) => string; stageType: (n: number | string) => string; stageTime: (n: number | string) => string;
   stageUp: (n: number | string) => string; stageDown: (n: number | string) => string; stageRemove: (n: number | string) => string;
+  duplicate: string; duplicateStage: (n: number | string) => string; duplicateGroup: (n: number | string) => string;
   settings: string; appearance: string; theme: string; dark: string; light: string; language: string;
   accent: string; customColor: string; resetDefaults: string; confirmReset: string; resetNote: string;
   cancel: string; confirm: string; close: string; done: string;
@@ -53,6 +54,7 @@ export const translations: Record<Language, Copy> = {
     decrease: (name) => `Decrease ${name}`, increase: (name) => `Increase ${name}`,
     stageName: (n) => `Stage ${n} name`, stageType: (n) => `Stage ${n} type`, stageTime: (n) => `Stage ${n} duration`,
     stageUp: (n) => `Move stage ${n} up`, stageDown: (n) => `Move stage ${n} down`, stageRemove: (n) => `Remove stage ${n}`,
+    duplicate: "Duplicate", duplicateStage: (n) => `Duplicate stage ${n}`, duplicateGroup: (n) => `Duplicate group ${n}`,
     settings: "Settings", appearance: "Appearance and language", theme: "Theme", dark: "Dark", light: "Light",
     language: "Language", accent: "Accent color", customColor: "Choose custom color", resetDefaults: "Reset to default",
     confirmReset: "Reset app settings?", resetNote: "This restores the dark theme, purple accent, and English. Your workouts and sound setting stay as they are.",
@@ -92,6 +94,7 @@ export const translations: Record<Language, Copy> = {
     decrease: (name) => `ลด${name}`, increase: (name) => `เพิ่ม${name}`,
     stageName: (n) => `ชื่อช่วงที่ ${n}`, stageType: (n) => `ประเภทช่วงที่ ${n}`, stageTime: (n) => `เวลาช่วงที่ ${n}`,
     stageUp: (n) => `เลื่อนช่วงที่ ${n}ขึ้น`, stageDown: (n) => `เลื่อนช่วงที่ ${n}ลง`, stageRemove: (n) => `ลบช่วงที่ ${n}`,
+    duplicate: "ทำสำเนา", duplicateStage: (n) => `ทำสำเนาช่วงที่ ${n}`, duplicateGroup: (n) => `ทำสำเนากลุ่มที่ ${n}`,
     settings: "การตั้งค่า", appearance: "หน้าตาและภาษา", theme: "ธีม", dark: "มืด", light: "สว่าง",
     language: "ภาษา", accent: "สีธีม", customColor: "เลือกสีเอง", resetDefaults: "คืนค่าเริ่มต้น",
     confirmReset: "คืนค่าเริ่มต้นของแอปหรือไม่", resetNote: "แอปจะกลับไปใช้ธีมมืด สีม่วง และภาษาอังกฤษ โปรแกรมฝึกและการตั้งค่าเสียงจะอยู่เหมือนเดิม",
