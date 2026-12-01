@@ -58,7 +58,10 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle("pace", serveApp);
     session.defaultSession.setPermissionRequestHandler((_contents, permission, reply, details) => {
-      reply(permission === "fullscreen" && details.isMainFrame && details.requestingUrl === `${origin}/`);
+      reply((permission === "fullscreen" || permission === "screen-wake-lock") && details.isMainFrame && details.requestingUrl === `${origin}/`);
+    });
+    session.defaultSession.setPermissionCheckHandler((_contents, permission, _origin, details) => {
+      return permission === "screen-wake-lock" && details.isMainFrame && details.requestingUrl === `${origin}/`;
     });
     createWindow();
     app.on("activate", () => {

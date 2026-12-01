@@ -14,11 +14,20 @@ export type Copy = {
   summary: string; total: string; next: string; workoutEnds: string; shortcuts: string; startPause: string;
   timeline: string; timelineHelp: string; addStage: string; moveUp: string; moveDown: string; removeStage: string;
   decrease: (name: string) => string; increase: (name: string) => string;
-  stageName: (n: number) => string; stageType: (n: number) => string; stageTime: (n: number) => string;
-  stageUp: (n: number) => string; stageDown: (n: number) => string; stageRemove: (n: number) => string;
+  stageName: (n: number | string) => string; stageType: (n: number | string) => string; stageTime: (n: number | string) => string;
+  stageUp: (n: number | string) => string; stageDown: (n: number | string) => string; stageRemove: (n: number | string) => string;
   settings: string; appearance: string; theme: string; dark: string; light: string; language: string;
   accent: string; customColor: string; resetDefaults: string; confirmReset: string; resetNote: string;
   cancel: string; confirm: string; close: string; done: string;
+  addGroup: string; repeatGroup: string; repeats: string; groupStage: string;
+  library: string; libraryHint: string; name: string; saveCurrent: string; noWorkouts: string; duplicateWorkout: string;
+  load: string; remove: string; deleteWorkout: string; deleteWorkoutNote: string; libraryLocked: string;
+  display: string; audio: string; displayPreview: string; layout: string; full: string; focus: string; compact: string;
+  milliseconds: string; colorProgress: string; roundCounter: string; nextStage: string; keepAwake: string;
+  digits: string; auto: string; manual: string; animation: string; scroll: string; flip: string; none: string;
+  resetDisplay: string; confirmDisplay: string; displayResetNote: string;
+  classic: string; soft: string; bright: string; silent: string; tone: string; volume: string; previewSound: string;
+  storageFailed: string;
 };
 
 export const translations: Record<Language, Copy> = {
@@ -48,6 +57,18 @@ export const translations: Record<Language, Copy> = {
     language: "Language", accent: "Accent color", customColor: "Choose custom color", resetDefaults: "Reset to default",
     confirmReset: "Reset app settings?", resetNote: "This restores the dark theme, purple accent, and English. Your workouts and sound setting stay as they are.",
     cancel: "Cancel", confirm: "Confirm reset", close: "Close settings", done: "Done",
+    addGroup: "Add repeat group", repeatGroup: "Repeat group", repeats: "Repeats", groupStage: "Add stage to group",
+    library: "Saved workouts", libraryHint: "Save the current workout under a name, or load a saved one.",
+    name: "Workout name", saveCurrent: "Save workout", noWorkouts: "Your saved workouts will appear here.", duplicateWorkout: "A saved workout already uses that name.",
+    load: "Load", remove: "Delete", deleteWorkout: "Delete this workout?", deleteWorkoutNote: "The saved copy will be removed from your library.",
+    libraryLocked: "Reset the timer to load another workout.",
+    display: "Display", audio: "Sound", displayPreview: "Display preview", layout: "Layout",
+    full: "Full", focus: "Focus", compact: "Compact", milliseconds: "Milliseconds", colorProgress: "Progress bar", roundCounter: "Round counter",
+    nextStage: "Next stage", keepAwake: "Keep screen awake while timing",
+    digits: "Digit size", auto: "Auto", manual: "Manual", animation: "Digit animation", scroll: "Scroll", flip: "Flip", none: "Off",
+    resetDisplay: "Reset display", confirmDisplay: "Reset display settings?", displayResetNote: "Restore the default layout, digits, and visible elements.",
+    classic: "Classic", soft: "Soft", bright: "Bright", silent: "Silent", tone: "Tone", volume: "Volume", previewSound: "Preview sound",
+    storageFailed: "Pace could not save your changes on this device. Keep the app open to retain them for this session.",
   },
   th: {
     phase: { prep: "เตรียมตัว", work: "ออกแรง", rest: "พัก" },
@@ -75,5 +96,17 @@ export const translations: Record<Language, Copy> = {
     language: "ภาษา", accent: "สีธีม", customColor: "เลือกสีเอง", resetDefaults: "คืนค่าเริ่มต้น",
     confirmReset: "คืนค่าเริ่มต้นของแอปหรือไม่", resetNote: "แอปจะกลับไปใช้ธีมมืด สีม่วง และภาษาอังกฤษ โปรแกรมฝึกและการตั้งค่าเสียงจะอยู่เหมือนเดิม",
     cancel: "ยกเลิก", confirm: "ยืนยันคืนค่า", close: "ปิดการตั้งค่า", done: "เสร็จสิ้น",
+    addGroup: "เพิ่มกลุ่มทำซ้ำ", repeatGroup: "กลุ่มทำซ้ำ", repeats: "จำนวนครั้ง", groupStage: "เพิ่มช่วงในกลุ่ม",
+    library: "โปรแกรมที่บันทึกไว้", libraryHint: "ตั้งชื่อเพื่อบันทึกโปรแกรมปัจจุบัน หรือเลือกโหลดโปรแกรมที่บันทึกไว้",
+    name: "ชื่อโปรแกรม", saveCurrent: "บันทึกโปรแกรม", noWorkouts: "โปรแกรมที่บันทึกจะแสดงตรงนี้", duplicateWorkout: "มีโปรแกรมที่ใช้ชื่อนี้แล้ว",
+    load: "โหลด", remove: "ลบ", deleteWorkout: "ลบโปรแกรมนี้หรือไม่", deleteWorkoutNote: "สำเนาที่บันทึกไว้จะถูกลบออกจากรายการ",
+    libraryLocked: "รีเซ็ตเวลาก่อนโหลดโปรแกรมอื่น",
+    display: "หน้าปัด", audio: "เสียงเตือน", displayPreview: "ตัวอย่างหน้าปัด", layout: "เลย์เอาต์",
+    full: "ครบ", focus: "โฟกัส", compact: "กะทัดรัด", milliseconds: "มิลลิวินาที", colorProgress: "แถบความคืบหน้า",
+    roundCounter: "จำนวนรอบ", nextStage: "ช่วงถัดไป", keepAwake: "เปิดจอค้างระหว่างจับเวลา",
+    digits: "ขนาดตัวเลข", auto: "อัตโนมัติ", manual: "ปรับเอง", animation: "แอนิเมชันตัวเลข", scroll: "เลื่อน", flip: "พลิก", none: "ปิด",
+    resetDisplay: "คืนค่าหน้าปัด", confirmDisplay: "คืนค่าหน้าปัดหรือไม่", displayResetNote: "คืนค่าเลย์เอาต์ ตัวเลข และองค์ประกอบที่แสดงเป็นค่าเริ่มต้น",
+    classic: "ดั้งเดิม", soft: "นุ่ม", bright: "ใส", silent: "ปิดเสียง", tone: "เสียง", volume: "ระดับเสียง", previewSound: "ฟังตัวอย่างเสียง",
+    storageFailed: "Pace บันทึกการเปลี่ยนแปลงลงเครื่องไม่ได้ เปิดแอปไว้เพื่อใช้ค่าที่ตั้งไว้ในครั้งนี้",
   },
 };

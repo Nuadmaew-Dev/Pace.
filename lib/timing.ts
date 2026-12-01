@@ -7,15 +7,18 @@ export const presets = [
 export type Settings = { prep: number; work: number; rest: number; rounds: number };
 export const phaseKinds = ["prep", "work", "rest"] as const;
 export type PhaseKind = typeof phaseKinds[number];
-export type Phase = { kind: PhaseKind; title?: string; round: number; start: number; end: number };
+export type Phase = { kind: PhaseKind; title?: string; sourceId?: string; round: number; start: number; end: number };
 export type Clock = { elapsed: number; startedAt: number | null };
 export type TimelineRow = { id: string; title: string; kind: PhaseKind; duration: string };
+export type TimelineGroup = { id: string; kind: "group"; repeat: number; rows: TimelineRow[] };
+export type TimelineItem = TimelineRow | TimelineGroup;
 export type IntervalStyle = "short" | "advanced";
-type PlanStep = { kind: PhaseKind; title?: string; seconds: number; round: number };
+type PlanStep = { kind: PhaseKind; title?: string; seconds: number; round: number; sourceId?: string };
 
 export const emptyClock: Clock = { elapsed: 0, startedAt: null };
 export const limits = { prep: [0, 600], work: [1, 3599], rest: [0, 3599], rounds: [1, 99] } as const;
 export const maxTimelineSeconds = 9999 * 60 + 59;
+export const maxRepeats = 99;
 export const defaultTimeline: TimelineRow[] = [
   { id: "stage-0", title: "", kind: "work", duration: "05:00" },
   { id: "stage-1", title: "", kind: "work", duration: "10:00" },
@@ -45,16 +48,29 @@ export function parseDuration(text: string) {
   return (Number(match[1]) * 60 + Number(match[2] ?? 0)) || null;
 }
 
-export function normalizeTimeline(value: unknown): TimelineRow[] {
+function normalizeRow(value: unknown, id: string): TimelineRow | null {
+  if (typeof value !== "object" || value === null) return null;
+  const row = value as Partial<TimelineRow>;
+  if (typeof row.duration !== "string") return null;
+  return {
+    id, kind: row.kind === "prep" || row.kind === "rest" ? row.kind : "work",
+    title: typeof row.title === "string" ? row.title.slice(0, 60) : "",
+    duration: row.duration.slice(0, 12),
+  };
+}
+
+export function normalizeTimeline(value: unknown): TimelineItem[] {
   if (!Array.isArray(value)) return defaultTimeline;
-  const timeline = value.flatMap((entry, index): TimelineRow[] => {
-    if (typeof entry !== "object" || entry === null || typeof entry.duration !== "string") return [];
-    const kind = entry.kind === "prep" || entry.kind === "rest" ? entry.kind : "work";
-    return [{
-      id: `stage-${index}`, kind,
-      title: typeof entry.title === "string" ? entry.title.slice(0, 60) : "",
-      duration: entry.duration.slice(0, 12),
-    }];
+  const timeline = value.flatMap((entry, index): TimelineItem[] => {
+    const id = `stage-${index}`;
+    if (entry?.kind === "group" && Array.isArray(entry.rows)) {
+      const rows = entry.rows.map((row: unknown, position: number) => normalizeRow(row, `${id}-${position}`))
+        .filter((row: TimelineRow | null): row is TimelineRow => row !== null);
+      const repeat = Number.isFinite(entry.repeat) ? Math.max(1, Math.min(maxRepeats, Math.trunc(entry.repeat))) : 2;
+      return rows.length ? [{ id, kind: "group", repeat, rows }] : [];
+    }
+    const row = normalizeRow(entry, id);
+    return row ? [row] : [];
   });
   return timeline.length ? timeline : defaultTimeline;
 }
@@ -62,10 +78,10 @@ export function normalizeTimeline(value: unknown): TimelineRow[] {
 function buildPlan(steps: PlanStep[]) {
   const phases: Phase[] = [];
   let total = 0;
-  for (const { kind, title, seconds, round } of steps) {
+  for (const { kind, title, seconds, round, sourceId } of steps) {
     if (seconds <= 0) continue;
     const end = total + seconds * 1000;
-    phases.push({ kind, title, round, start: total, end });
+    phases.push({ kind, title, round, sourceId, start: total, end });
     total = end;
   }
   return { phases, total };
@@ -80,12 +96,19 @@ export function makePlan(settings: Settings) {
   return buildPlan(steps);
 }
 
-export function makeTimelinePlan(rows: TimelineRow[]) {
+export function makeTimelinePlan(items: TimelineItem[]) {
   const steps: PlanStep[] = [];
-  for (const row of rows) {
-    const seconds = parseDuration(row.duration);
-    if (seconds === null) return null;
-    steps.push({ kind: row.kind, title: row.title.trim(), seconds, round: steps.length + 1 });
+  for (const item of items) {
+    const rows = item.kind === "group" ? item.rows : [item];
+    const repeat = item.kind === "group" ? item.repeat : 1;
+    const block = rows.map((row) => ({ row, seconds: parseDuration(row.duration) }));
+    if (!block.length || block.some(({ seconds }) => seconds === null)) return null;
+    for (let i = 0; i < repeat; i++) {
+      for (const { row, seconds } of block) {
+        steps.push({ kind: row.kind, title: row.title.trim(), seconds: seconds ?? 0,
+          round: steps.length + 1, sourceId: row.id });
+      }
+    }
   }
   return steps.length ? buildPlan(steps) : null;
 }
