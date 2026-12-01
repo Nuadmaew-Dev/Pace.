@@ -64,7 +64,7 @@ function StageRow({ row, active, onEdit, ...actions }: ItemActions & {
       <div className="timeline-row-fields">
         <Select value={row.kind} disabled={locked} onValueChange={(kind) => onEdit({ ...row, kind: kind as PhaseKind })}>
           <SelectTrigger className="timeline-kind" aria-label={copy.stageType(number)}><SelectValue /></SelectTrigger>
-          <SelectContent>{phaseKinds.map((kind) => <SelectItem key={kind} value={kind}>{copy.phase[kind]}</SelectItem>)}</SelectContent>
+          <SelectContent className="z-[70]">{phaseKinds.map((kind) => <SelectItem key={kind} value={kind}>{copy.phase[kind]}</SelectItem>)}</SelectContent>
         </Select>
         <DurationInput label={copy.stageTime(number)} units={copy.units} value={seconds ?? 0} max={maxTimelineSeconds} invalid={seconds === null} disabled={locked}
           onChange={(value) => onEdit({ ...row, duration: formatTime(value * 1000) })} />

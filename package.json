@@ -1,6 +1,6 @@
 {
   "name": "pace-interval",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "private": true,
   "productName": "Nuadmaew Pace",
   "main": "electron/main.cjs",

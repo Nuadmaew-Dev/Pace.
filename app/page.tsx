@@ -1,44 +1,33 @@
 "use client";
 
 import {
-  ArrowRight, AudioLines, CircleCheck, Dumbbell, Flag, Hourglass, Layers3,
-  Maximize, Minimize, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward,
+  ArrowRight, AudioLines, CircleCheck, Flag, Hourglass,
+  Maximize, Minimize, Pause, Play, RotateCcw, SkipForward,
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AppSettings } from "@/components/app-settings";
 import { CountingClock } from "@/components/counting-clock";
 import { CountingDuration } from "@/components/counting-duration";
-import { TimelineEditor } from "@/components/timeline-editor";
-import { WorkoutLibrary } from "@/components/workout-library";
+import { WorkoutSetup, WorkoutSetupDrawer } from "@/components/workout-setup";
 import { Button } from "@/components/ui/button";
-import { DurationInput } from "@/components/ui/duration-input";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { productName, version } from "@/package.json";
 import { defaultAppearance, normalizeAppearance, type Appearance } from "@/lib/appearance";
-import { translations, type Copy } from "@/lib/copy";
+import { translations } from "@/lib/copy";
 import { defaultCues, defaultDisplay, normalizeCues, normalizeDisplay, type Cues, type Display } from "@/lib/device-preferences";
 import { useScreenWakeLock } from "@/lib/use-screen-wake-lock";
 import { normalizeLibrary, type SavedWorkout, type Workout } from "@/lib/workout-library";
 import {
-  boundedSetting, defaultTimeline, elapsedAt, emptyClock, formatMilliseconds, formatTime, limits, makePlan,
+  defaultTimeline, elapsedAt, emptyClock, formatMilliseconds, formatTime, makePlan,
   makeTimelinePlan, normalizeSettings, normalizeTimeline, presets,
-  type PhaseKind, type Settings,
+  type PhaseKind,
 } from "@/lib/timing";
 
 const storageKey = "pace.preferences";
 const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
 const emptyPlan = { phases: [], total: 0 };
 type Preferences = Workout & { sound: boolean; appearance: Appearance; display: Display; cues: Cues; library: SavedWorkout[] };
-const fields = [
-  { key: "prep", icon: Hourglass, step: 5 },
-  { key: "work", icon: Zap, step: 5 },
-  { key: "rest", icon: Timer, step: 5 },
-  { key: "rounds", icon: Layers3, step: 1 },
-] as const;
-
 function savePreferences(preferences: Preferences) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(preferences));
@@ -46,43 +35,6 @@ function savePreferences(preferences: Preferences) {
   } catch {
     return false;
   }
-}
-
-function SettingRow({ field, copy, value, disabled, onChange }: {
-  field: typeof fields[number];
-  copy: Copy;
-  value: number;
-  disabled: boolean;
-  onChange: (value: number) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const [min, max] = limits[field.key];
-  const Icon = field.icon;
-  const label = field.key === "rounds" ? copy.rounds : copy.phase[field.key];
-
-  function handleKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") event.currentTarget.blur();
-  }
-
-  return (
-    <div className="setting-row">
-      <Label htmlFor={field.key}><Icon size={17} />{label}</Label>
-      <div className="stepper">
-        <Button size="icon" variant="ghost" aria-label={copy.decrease(label)} disabled={disabled || value <= min} onClick={() => onChange(value - field.step)}><Minus /></Button>
-        {field.key !== "rounds" ? <DurationInput id={field.key} label={label} units={copy.units} value={value} max={max} disabled={disabled} onChange={onChange} /> : <div className="stepper-value">
-          <Input id={field.key} type="number" min={min} max={max} step={1} value={draft ?? value} disabled={disabled}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleKey}
-            onBlur={(event) => {
-              if (draft !== null) onChange(event.currentTarget.valueAsNumber);
-              setDraft(null);
-            }} />
-          <span aria-hidden="true">{copy.round.toLowerCase()}</span>
-        </div>}
-        <Button size="icon" variant="ghost" aria-label={copy.increase(label)} disabled={disabled || value >= max} onClick={() => onChange(value + field.step)}><Plus /></Button>
-      </div>
-    </div>
-  );
 }
 
 export default function Home() {
@@ -300,7 +252,13 @@ export default function Home() {
   });
 
   const StageIcon = phase ? phaseIcons[phase.kind] : complete ? CircleCheck : Timer;
-  const activePreset = presets.find((preset) => fields.every(({ key }) => preset.settings[key] === settings[key]))?.name;
+  const workout = { settings, intervalStyle, timeline };
+  const setupProps = {
+    workout, copy, locked: settingsLocked, canSave: canStart, activeId: settingsLocked ? phase?.sourceId : undefined, library,
+    onChange: updatePlan,
+    onSave: (name: string) => updatePreferences({ library: [...library, { id: crypto.randomUUID(), name, workout }] }),
+    onDelete: (id: string) => updatePreferences({ library: library.filter((entry) => entry.id !== id) }),
+  };
 
   return (
     <div className="shell" data-layout={displayOptions.layout}
@@ -341,7 +299,12 @@ export default function Home() {
           <section className="timer-card" aria-label={interval ? copy.intervalTitle : copy.stopwatch} data-stage={stage}>
             <div className="timer-top">
               <span className="timer-mode"><AudioLines size={17} />{interval ? copy.remaining : copy.elapsed}</span>
-              <span className="status" role="status"><span />{status}</span>
+              <div className="timer-top-actions">
+                <span className="status" role="status"><span />{status}</span>
+                {interval && <WorkoutSetupDrawer copy={copy} description={advanced ? copy.advancedHelp : copy.intervalHelp}>
+                  <WorkoutSetup {...setupProps} />
+                </WorkoutSetupDrawer>}
+              </div>
             </div>
 
             <div className="timer-readout">
@@ -369,34 +332,7 @@ export default function Home() {
 
           {fullLayout && (interval ? (
             <aside className="side-panel" aria-label={copy.workoutSetup}>
-              <div className="panel-section">
-                <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>{copy.workoutSetup}</h2></div>
-                <WorkoutLibrary entries={library} copy={copy} locked={settingsLocked} canSave={canStart}
-                  onSave={(name) => updatePreferences({ library: [...library, { id: crypto.randomUUID(), name, workout: { settings, intervalStyle, timeline } }] })}
-                  onLoad={updatePlan} onDelete={(id) => updatePreferences({ library: library.filter((entry) => entry.id !== id) })} />
-                <div className="mode-switch interval-style" role="group" aria-label={copy.intervalStyle}>
-                  <Button variant="ghost" aria-pressed={!advanced} disabled={settingsLocked} onClick={() => advanced && updatePlan({ intervalStyle: "short" })}>{copy.short}</Button>
-                  <Button variant="ghost" aria-pressed={advanced} disabled={settingsLocked} onClick={() => !advanced && updatePlan({ intervalStyle: "advanced" })}>{copy.advanced}</Button>
-                </div>
-                {settingsLocked && <p className="settings-hint">{copy.unlockSetup}</p>}
-                {advanced ? (
-                  <TimelineEditor items={timeline} locked={settingsLocked} activeId={settingsLocked ? phase?.sourceId : undefined} copy={copy}
-                    onChange={(rows) => updatePlan({ timeline: rows })} />
-                ) : <div className="settings-list">
-                  {fields.map((field) => <SettingRow key={field.key} field={field} copy={copy} value={settings[field.key]} disabled={settingsLocked}
-                    onChange={(value) => updatePlan({ settings: { ...settings, [field.key]: boundedSetting(field.key, value, settings[field.key]) } })} />)}
-                </div>}
-              </div>
-              {!advanced && <div className="panel-section preset-section">
-                <div className="panel-heading"><span className="section-icon"><Dumbbell size={19} /></span><h2>{copy.presets}</h2></div>
-                <div className="preset-list">
-                  {presets.map((preset) => (
-                    <Button key={preset.name} variant="outline" disabled={settingsLocked} aria-pressed={activePreset === preset.name} onClick={() => updatePlan({ settings: { ...preset.settings } })}>
-                      <strong>{preset.name}</strong><span>{preset.settings.work} / {preset.settings.rest} {copy.units.secondShort}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>}
+              <WorkoutSetup {...setupProps} inline />
             </aside>
           ) : (
             <aside className="side-panel lap-panel" aria-label={copy.lapTimes}>

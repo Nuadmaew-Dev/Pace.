@@ -10,7 +10,7 @@ export type Copy = {
   setDurations: string; round: string; rounds: string; stage: string; overallStage: string; reset: string; resetTimer: string;
   start: string; pause: string; resume: string; restart: string; skip: string; lap: string; lapTimes: string;
   noLaps: string; sound: string; mute: string; unmute: string; fullscreen: string; exitFullscreen: string;
-  progress: string; workoutSetup: string; intervalStyle: string; short: string; advanced: string; unlockSetup: string; presets: string;
+  progress: string; workoutSetup: string; setupTime: string; closeSetup: string; intervalStyle: string; short: string; advanced: string; unlockSetup: string; presets: string;
   summary: string; total: string; next: string; workoutEnds: string; shortcuts: string; startPause: string;
   timeline: string; timelineHelp: string; addStage: string; moveUp: string; moveDown: string; removeStage: string;
   decrease: (name: string) => string; increase: (name: string) => string;
@@ -46,7 +46,7 @@ export const translations: Record<Language, Copy> = {
     start: "Start timer", pause: "Pause", resume: "Resume", restart: "Restart", skip: "Skip stage", lap: "Lap",
     lapTimes: "Lap times", noLaps: "Press Lap while the timer is running.", sound: "Sound", mute: "Mute", unmute: "Unmute",
     fullscreen: "Full screen", exitFullscreen: "Exit full screen", progress: "Stage progress",
-    workoutSetup: "Workout setup", intervalStyle: "Interval style", short: "Short", advanced: "Advanced", unlockSetup: "Reset the timer to edit your workout.",
+    workoutSetup: "Workout setup", setupTime: "Setup time", closeSetup: "Close time setup", intervalStyle: "Interval style", short: "Short", advanced: "Advanced", unlockSetup: "Reset the timer to edit your workout.",
     presets: "Presets", summary: "Workout summary", total: "Total time", next: "Next stage", workoutEnds: "Workout ends",
     shortcuts: "Keyboard shortcuts", startPause: "Start / pause",
     timeline: "Workout timeline", timelineHelp: "Set minutes and seconds separately. Each stage needs at least 1 second.",
@@ -86,7 +86,7 @@ export const translations: Record<Language, Copy> = {
     start: "เริ่มจับเวลา", pause: "หยุดชั่วคราว", resume: "ทำต่อ", restart: "เริ่มใหม่", skip: "ข้ามช่วง", lap: "บันทึกรอบ",
     lapTimes: "เวลาต่อรอบ", noLaps: "กด “บันทึกรอบ” ระหว่างจับเวลา", sound: "เสียงเตือน", mute: "ปิดเสียงเตือน", unmute: "เปิดเสียงเตือน",
     fullscreen: "เต็มจอ", exitFullscreen: "ออกจากเต็มจอ", progress: "ความคืบหน้าของช่วง",
-    workoutSetup: "ตั้งค่าการฝึก", intervalStyle: "รูปแบบอินเทอร์วัล", short: "แบบสั้น", advanced: "ขั้นสูง", unlockSetup: "รีเซ็ตเวลาเพื่อเปลี่ยนการตั้งค่า",
+    workoutSetup: "ตั้งค่าการฝึก", setupTime: "ตั้งเวลา", closeSetup: "ปิดแผงตั้งเวลา", intervalStyle: "รูปแบบอินเทอร์วัล", short: "แบบสั้น", advanced: "ขั้นสูง", unlockSetup: "รีเซ็ตเวลาเพื่อเปลี่ยนการตั้งค่า",
     presets: "โปรแกรมสำเร็จรูป", summary: "สรุปโปรแกรม", total: "เวลารวม", next: "ช่วงถัดไป", workoutEnds: "จบการฝึก",
     shortcuts: "ปุ่มลัด", startPause: "เริ่ม / หยุด",
     timeline: "ไทม์ไลน์การฝึก", timelineHelp: "ตั้งนาทีและวินาทีแยกกัน แต่ละช่วงอย่างน้อย 1 วินาที",
