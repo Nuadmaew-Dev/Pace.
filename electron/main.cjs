@@ -1,9 +1,18 @@
 const { app, BrowserWindow, net, protocol, session } = require("electron");
+const { mkdirSync } = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { productName } = require("../package.json");
 
 const origin = "pace://app";
 const root = path.resolve(__dirname, "../out");
+
+if (!app.commandLine.hasSwitch("user-data-dir")) {
+  // Keep workouts and preferences under the original Pace profile after rebranding.
+  const userData = path.join(app.getPath("appData"), "Pace");
+  mkdirSync(userData, { recursive: true });
+  app.setPath("userData", userData);
+}
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "pace", privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -24,7 +33,8 @@ function serveApp(request) {
 
 function createWindow() {
   const window = new BrowserWindow({
-    title: "Pace",
+    title: productName,
+    icon: path.join(root, "nuadmaew-pace.png"),
     width: 1280,
     height: 850,
     minWidth: 360,

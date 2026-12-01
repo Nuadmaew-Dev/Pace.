@@ -7,13 +7,14 @@ export const presets = [
 export type Settings = { prep: number; work: number; rest: number; rounds: number };
 export const phaseKinds = ["prep", "work", "rest"] as const;
 export type PhaseKind = typeof phaseKinds[number];
-export type Phase = { kind: PhaseKind; title?: string; sourceId?: string; round: number; start: number; end: number };
+type RepeatPosition = { current: number; total: number };
+export type Phase = { kind: PhaseKind; title?: string; sourceId?: string; round: number; repeat?: RepeatPosition; start: number; end: number };
 export type Clock = { elapsed: number; startedAt: number | null };
 export type TimelineRow = { id: string; title: string; kind: PhaseKind; duration: string };
 export type TimelineGroup = { id: string; kind: "group"; repeat: number; rows: TimelineRow[] };
 export type TimelineItem = TimelineRow | TimelineGroup;
 export type IntervalStyle = "short" | "advanced";
-type PlanStep = { kind: PhaseKind; title?: string; seconds: number; round: number; sourceId?: string };
+type PlanStep = Omit<Phase, "start" | "end"> & { seconds: number };
 
 export const emptyClock: Clock = { elapsed: 0, startedAt: null };
 export const limits = { prep: [0, 600], work: [1, 3599], rest: [0, 3599], rounds: [1, 99] } as const;
@@ -78,10 +79,10 @@ export function normalizeTimeline(value: unknown): TimelineItem[] {
 function buildPlan(steps: PlanStep[]) {
   const phases: Phase[] = [];
   let total = 0;
-  for (const { kind, title, seconds, round, sourceId } of steps) {
+  for (const { seconds, ...phase } of steps) {
     if (seconds <= 0) continue;
     const end = total + seconds * 1000;
-    phases.push({ kind, title, round, sourceId, start: total, end });
+    phases.push({ ...phase, start: total, end });
     total = end;
   }
   return { phases, total };
@@ -104,9 +105,10 @@ export function makeTimelinePlan(items: TimelineItem[]) {
     const block = rows.map((row) => ({ row, seconds: parseDuration(row.duration) }));
     if (!block.length || block.some(({ seconds }) => seconds === null)) return null;
     for (let i = 0; i < repeat; i++) {
+      const position = item.kind === "group" ? { current: i + 1, total: repeat } : undefined;
       for (const { row, seconds } of block) {
         steps.push({ kind: row.kind, title: row.title.trim(), seconds: seconds ?? 0,
-          round: index + 1, sourceId: row.id });
+          round: index + 1, sourceId: row.id, repeat: position });
       }
     }
   }

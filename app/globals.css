@@ -122,24 +122,22 @@ button:not(:disabled) { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   justify-self: start;
-  gap: 10px;
-  font-size: 27px;
+  gap: 7px;
+  font-size: 21px;
   font-weight: 800;
-  letter-spacing: -.065em;
+  letter-spacing: -.045em;
+  white-space: nowrap;
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  border-radius: 12px;
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
+  flex: none;
+  width: 42px;
+  height: 42px;
 }
 
+.brand-label { display: flex; align-items: baseline; gap: 6px; }
 .brand-period { color: var(--color-primary); }
-.brand-version { align-self: end; margin-bottom: 7px; color: var(--color-muted-foreground); font-size: 10px; font-weight: 700; letter-spacing: .025em; white-space: nowrap; }
+.brand-version { color: var(--color-muted-foreground); font-size: 9px; font-weight: 700; letter-spacing: .025em; }
 .mode-switch, .header-actions { display: flex; align-items: center; gap: 8px; }
 .header-actions { justify-self: end; }
 
@@ -441,10 +439,16 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
   .timer-readout { --base-digit-size: clamp(66px, 14vw, 120px); }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 700px) {
   .header-content { height: auto; padding-block: 10px; gap: 10px; grid-template-columns: 1fr 1fr; }
   .header-content > .mode-switch { grid-row: 2; grid-column: 1 / -1; }
-  .mode-switch button { flex: 1; }
+  .header-content > .mode-switch button { flex: 1; }
+}
+
+@media (max-width: 460px) {
+  .brand { font-size: 16px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-label { flex-direction: column; align-items: flex-start; gap: 0; }
   .timer-card { padding: 16px; }
   .timer-actions { grid-template-columns: 46px 1fr 46px; gap: 6px; }
   .timer-actions button:not(.primary-action) { padding-inline: 0; }

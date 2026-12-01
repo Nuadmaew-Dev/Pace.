@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity, ArrowRight, AudioLines, CircleCheck, Dumbbell, Flag, Hourglass, Layers3,
+  ArrowRight, AudioLines, CircleCheck, Dumbbell, Flag, Hourglass, Layers3,
   Maximize, Minimize, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward,
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
@@ -16,7 +16,7 @@ import { DurationInput } from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { version } from "@/package.json";
+import { productName, version } from "@/package.json";
 import { defaultAppearance, normalizeAppearance, type Appearance } from "@/lib/appearance";
 import { translations, type Copy } from "@/lib/copy";
 import { defaultCues, defaultDisplay, normalizeCues, normalizeDisplay, type Cues, type Display } from "@/lib/device-preferences";
@@ -114,7 +114,9 @@ export default function Home() {
   const complete = interval && plan !== null && elapsed >= total;
   const phase = interval ? phases[phaseIndex] : undefined;
   const nextPhase = interval ? phases[phaseIndex + 1] : undefined;
-  const stageTotal = advanced ? timeline.length : settings.rounds;
+  const counterPhase = complete ? phases.at(-1) : phase;
+  const stageTotal = counterPhase?.repeat?.total ?? (advanced ? timeline.length : settings.rounds);
+  const currentStage = counterPhase?.repeat?.current ?? counterPhase?.round ?? stageTotal;
   const hasRepeatGroup = advanced && timeline.some((item) => item.kind === "group");
   const seconds = phase ? Math.ceil((phase.end - elapsed) / 1000) : 0;
   const intervalStarted = intervalClock.elapsed > 0 || intervalClock.startedAt !== null;
@@ -306,9 +308,11 @@ export default function Home() {
       <header className="header" data-compact={compactHeader || undefined}>
         <div className="header-content">
           <div className="brand">
-            <span className="brand-mark"><Activity size={24} strokeWidth={2.5} /></span>
-            <span>Pace<span className="brand-period">.</span></span>
-            <span className="brand-version">v{version}</span>
+            <img className="brand-mark" src="/nuadmaew-pace.png" width={42} height={42} alt="" />
+            <span className="brand-label">
+              <span>{productName}<span className="brand-period">.</span></span>
+              <span className="brand-version">v{version}</span>
+            </span>
           </div>
           <nav className="mode-switch" aria-label={copy.timerMode}>
             <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />{copy.interval}</Button>
@@ -345,7 +349,7 @@ export default function Home() {
               <CountingClock key={mode} time={display} countsDown={interval} fraction={fraction} animation={displayOptions.animation} />
               {interval && canStart && displayOptions.rounds && (
                 <>
-                  <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{phase?.round ?? stageTotal}</strong><span>/</span>{stageTotal}</div>
+                  <div className="round-count">{advanced ? copy.stage : copy.round} <strong>{currentStage}</strong><span>/</span>{stageTotal}</div>
                   {hasRepeatGroup && <div className="stage-detail">{copy.overallStage} {complete ? phases.length : phaseIndex + 1} / {phases.length}</div>}
                 </>
               )}

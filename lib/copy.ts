@@ -70,7 +70,7 @@ export const translations: Record<Language, Copy> = {
     digits: "Digit size", auto: "Auto", manual: "Manual", animation: "Digit animation", scroll: "Scroll", flip: "Flip", none: "Off",
     resetDisplay: "Reset display", confirmDisplay: "Reset display settings?", displayResetNote: "Restore the default layout, digits, and visible elements.",
     classic: "Classic", soft: "Soft", bright: "Bright", silent: "Silent", tone: "Tone", volume: "Volume", previewSound: "Preview sound",
-    storageFailed: "Pace could not save your changes on this device. Keep the app open to retain them for this session.",
+    storageFailed: "Nuadmaew Pace could not save your changes on this device. Keep the app open to retain them for this session.",
   },
   th: {
     phase: { prep: "เตรียมตัว", work: "ออกแรง", rest: "พัก" },
@@ -110,6 +110,6 @@ export const translations: Record<Language, Copy> = {
     digits: "ขนาดตัวเลข", auto: "อัตโนมัติ", manual: "ปรับเอง", animation: "แอนิเมชันตัวเลข", scroll: "เลื่อน", flip: "พลิก", none: "ปิด",
     resetDisplay: "คืนค่าหน้าปัด", confirmDisplay: "คืนค่าหน้าปัดหรือไม่", displayResetNote: "คืนค่าเลย์เอาต์ ตัวเลข และองค์ประกอบที่แสดงเป็นค่าเริ่มต้น",
     classic: "ดั้งเดิม", soft: "นุ่ม", bright: "ใส", silent: "ปิดเสียง", tone: "เสียง", volume: "ระดับเสียง", previewSound: "ฟังตัวอย่างเสียง",
-    storageFailed: "Pace บันทึกการเปลี่ยนแปลงลงเครื่องไม่ได้ เปิดแอปไว้เพื่อใช้ค่าที่ตั้งไว้ในครั้งนี้",
+    storageFailed: "Nuadmaew Pace บันทึกการเปลี่ยนแปลงลงเครื่องไม่ได้ เปิดแอปไว้เพื่อใช้ค่าที่ตั้งไว้ในครั้งนี้",
   },
 };
