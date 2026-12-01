@@ -200,21 +200,28 @@ export default function Home() {
     if ((!sound && !preview) || !context || context.state !== "running") return;
     const cue = kind === "work" || kind === "rest" || kind === "complete" ? cues[kind] : undefined;
     if (cue?.tone === "silent" || cue?.volume === 0) return;
+    const custom = cue?.tone === "custom" ? cue.custom : undefined;
     const pitch = cue?.tone === "soft" ? 0.75 : cue?.tone === "bright" ? 1.28 : 1;
     const volume = (kind === "tick" ? 0.09 : 0.21) * ((cue?.volume ?? 100) / 100);
     const tones = { prep: [550], work: [740, 980], rest: [660, 495], complete: [660, 830, 1100], tick: [490] };
-    tones[kind].forEach((frequency, index) => {
-      const time = context.currentTime + index * 0.13;
+    const frequencies = custom ? Array.from({ length: custom.repeats }, () => custom.frequency) : tones[kind];
+    const duration = custom ? custom.duration / 1000 : 0.13;
+    const spacing = custom ? duration + 0.075 : duration;
+    const wave = custom?.wave ?? (cue?.tone === "bright" ? "triangle" : "sine");
+    const start = context.currentTime;
+    frequencies.forEach((frequency, index) => {
+      const time = start + index * spacing;
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       oscillator.frequency.value = frequency * pitch;
-      oscillator.type = cue?.tone === "bright" ? "triangle" : "sine";
+      oscillator.type = wave;
       gain.gain.setValueAtTime(0.001, time);
       gain.gain.exponentialRampToValueAtTime(volume, time + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+      if (custom) gain.gain.setValueAtTime(volume, time + duration - 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + duration - 0.01);
       oscillator.connect(gain).connect(context.destination);
       oscillator.start(time);
-      oscillator.stop(time + 0.13);
+      oscillator.stop(time + duration);
     });
   }
 
@@ -541,7 +548,7 @@ export default function Home() {
               total: interval ? <><span className="widget-caption">{copy.total}</span><strong>{totalLabel}</strong></> : null,
             }} />
           </section>
-        ) : <div className="dashboard">
+        ) : <div className="dashboard" data-laps={fullLayout && mode === "stopwatch" || undefined}>
           <section className="timer-card" aria-label={timerTitle} data-stage={stage}>
             {timerTop}
 
@@ -555,16 +562,8 @@ export default function Home() {
             {controls}
           </section>
 
-          {fullLayout && (interval ? (
-            <aside className="side-panel" aria-label={copy.workoutSetup}>
-              <WorkoutSetup {...setupProps} inline />
-            </aside>
-          ) : quickSetupProps ? (
-            <aside className="side-panel" aria-label={copy.setupTime}>
-              <QuickTimerSetup key={mode} {...quickSetupProps} inline />
-            </aside>
-          ) : (
-            <aside className="side-panel lap-panel" aria-label={copy.lapTimes}>
+          {fullLayout && mode === "stopwatch" && (
+            <aside className="lap-panel" aria-label={copy.lapTimes}>
               <div className="panel-heading"><span className="section-icon"><Flag size={19} /></span><h2>{copy.lapTimes}</h2></div>
               {laps.length ? (
                 <ol className="lap-list">
@@ -575,7 +574,7 @@ export default function Home() {
                 </ol>
               ) : <p className="empty-laps">{copy.noLaps}</p>}
             </aside>
-          ))}
+          )}
 
           {interval && (fullLayout || displayOptions.next) && (
             <section className="session-summary" aria-label={copy.summary}>

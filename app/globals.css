@@ -176,8 +176,7 @@ button:not(:disabled) { cursor: pointer; }
 
 .dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(312px, 355px);
-  grid-template-rows: auto auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -277,7 +276,7 @@ button:not(:disabled) { cursor: pointer; }
 .timer-actions button:not(.primary-action):hover { background: var(--highlight); }
 .timer-actions .primary-action { font-size: 15px; }
 
-.side-panel { grid-area: 1 / 2 / span 2; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+.lap-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
 .panel-section, .lap-panel { padding: 19px; }
 .panel-heading { display: flex; align-items: center; gap: 11px; }
 .panel-heading h2 { font-size: 17px; font-weight: 800; }
@@ -459,6 +458,10 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .cue-field [data-slot="select-trigger"] { width: 100%; min-height: 35px; }
 .cue-controls { display: flex; gap: 6px; }
 .cue-controls button[data-slot="button"] { width: 35px; height: 35px; }
+.custom-cue { display: grid; gap: 8px; margin-top: 9px; padding-top: 10px; border-top: 1px solid var(--line); }
+.custom-cue-setting { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.custom-cue-setting > div:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.custom-cue-setting > div:first-child span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .library-trigger { width: 100%; height: 38px; margin-top: 13px; }
 .library-form { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 16px 8px; }
 .library-form input { flex: 1 1 160px; min-width: 0; min-height: 44px; border: 1px solid var(--line); padding: 8px 10px; text-align: start; }
@@ -624,7 +627,6 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 
 .shell[data-layout="focus"] .workspace, .shell[data-layout="compact"] .workspace { padding-top: 16px; }
 .shell[data-layout="compact"] .workspace { max-width: 660px; }
-.shell:not([data-layout="full"]) .dashboard { grid-template-columns: minmax(0, 1fr); }
 .shell:not([data-layout="full"]) .page-heading,
 .shell[data-layout="focus"] .shortcuts { display: none; }
 .shell[data-layout="focus"] .timer-card { min-height: clamp(340px, calc(100dvh - 205px), 820px); }
@@ -639,12 +641,13 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .timer-readout { container-type: inline-size; --base-digit-size: clamp(58px, 10vw, 147px); }
 .digits[data-long="true"] { --fit-digits: 20cqw; }
 
+@media (min-width: 761px) {
+  .dashboard[data-laps] { grid-template-columns: minmax(0, 1fr) minmax(312px, 355px); }
+}
+
 @media (max-width: 760px) {
   .header-content { padding: 0 16px; }
   .workspace { width: calc(100% - 32px); padding-top: 24px; }
-  .dashboard { grid-template-columns: minmax(0, 1fr); }
-  .side-panel { grid-area: auto; }
-  .session-summary { grid-row: 2; }
   .timer-card, .timer-card[data-stage="stopwatch"] { min-height: 350px; }
   .timer-readout { --base-digit-size: clamp(66px, 14vw, 120px); }
 }

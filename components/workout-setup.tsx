@@ -55,8 +55,8 @@ function SettingRow({ field, copy, value, disabled, onChange }: {
   );
 }
 
-export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library, inline, showLibrary = true, onChange, onLoad, onSave, onDelete }: {
-  workout: Workout; copy: Copy; locked: boolean; canSave: boolean; activeId?: string; library: SavedWorkout[]; inline?: boolean; showLibrary?: boolean;
+export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library, showLibrary = true, onChange, onLoad, onSave, onDelete }: {
+  workout: Workout; copy: Copy; locked: boolean; canSave: boolean; activeId?: string; library: SavedWorkout[]; showLibrary?: boolean;
   onChange: (changes: Partial<Workout>) => void; onSave: (name: string) => void; onDelete: (id: string) => void;
   onLoad?: (entry: SavedWorkout) => void;
 }) {
@@ -67,7 +67,6 @@ export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library
   return (
     <>
       <div className="panel-section">
-        {inline && <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>{copy.workoutSetup}</h2></div>}
         {showLibrary && <WorkoutLibrary entries={library} copy={copy} locked={locked} canSave={canSave} onSave={onSave}
           onLoad={(entry) => onLoad ? onLoad(entry) : onChange(entry.workout)} onDelete={onDelete} />}
         <div className="mode-switch interval-style" role="group" aria-label={copy.intervalStyle}>

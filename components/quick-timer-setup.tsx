@@ -1,4 +1,3 @@
-import { Settings2 } from "lucide-react";
 import { useId, useState } from "react";
 import { DurationInput } from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
@@ -8,8 +7,8 @@ import type { Copy } from "@/lib/copy";
 import type { QuickCopy, QuickMode, QuickSettings } from "@/lib/quick-timers";
 import { maxRepeats, maxTimelineSeconds } from "@/lib/timing";
 
-export function QuickTimerSetup({ mode, settings, copy, words, locked, inline, onChange }: {
-  mode: QuickMode; settings: QuickSettings; copy: Copy; words: QuickCopy; locked: boolean; inline?: boolean;
+export function QuickTimerSetup({ mode, settings, copy, words, locked, onChange }: {
+  mode: QuickMode; settings: QuickSettings; copy: Copy; words: QuickCopy; locked: boolean;
   onChange: (changes: Partial<QuickSettings>) => void;
 }) {
   const id = useId();
@@ -17,7 +16,6 @@ export function QuickTimerSetup({ mode, settings, copy, words, locked, inline, o
   const label = mode === "emom" ? copy.rounds : words.duration;
   return (
     <div className="panel-section">
-      {inline && <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>{words[mode]}</h2></div>}
       {locked && <p className="settings-hint">{copy.unlockSetup}</p>}
       <div className="settings-list">
         <div className="setting-row">
