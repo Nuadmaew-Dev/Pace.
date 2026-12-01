@@ -15,6 +15,7 @@ type PlanStep = { kind: PhaseKind; title?: string; seconds: number; round: numbe
 
 export const emptyClock: Clock = { elapsed: 0, startedAt: null };
 export const limits = { prep: [0, 600], work: [1, 3599], rest: [0, 3599], rounds: [1, 99] } as const;
+export const maxTimelineSeconds = 9999 * 60 + 59;
 export const defaultTimeline: TimelineRow[] = [
   { id: "stage-0", title: "", kind: "work", duration: "05:00" },
   { id: "stage-1", title: "", kind: "work", duration: "10:00" },

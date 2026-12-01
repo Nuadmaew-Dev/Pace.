@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
-const halfTurn = 0.16;
+const halfTurn = 0.1;
 
 function FlipDigit({ value, reduced }: { value: string; reduced: boolean }) {
   return (
@@ -11,23 +11,14 @@ function FlipDigit({ value, reduced }: { value: string; reduced: boolean }) {
       {reduced ? (
         <span className="flip-static">{value}</span>
       ) : (
-        <>
-          <AnimatePresence initial={false}>
-            <motion.span key={value} className="flip-half flip-upper" style={{ zIndex: 0 }}
-              exit={{ rotateX: -90, zIndex: 1 }}
-              transition={{ rotateX: { duration: halfTurn, ease: "easeIn" }, zIndex: { duration: 0 } }}>
-              <span>{value}</span>
-            </motion.span>
-          </AnimatePresence>
-          <AnimatePresence initial={false}>
-            <motion.span key={value} className="flip-half flip-lower"
-              initial={{ rotateX: 90 }}
-              animate={{ rotateX: 0, transition: { duration: halfTurn, delay: halfTurn, ease: "easeOut" } }}
-              exit={{ opacity: 0, transition: { duration: 0, delay: halfTurn * 2 } }}>
-              <span>{value}</span>
-            </motion.span>
-          </AnimatePresence>
-        </>
+        <AnimatePresence initial={false}>
+          <motion.span key={value} className="flip-glyph"
+            initial={{ rotateX: 85, opacity: 0 }}
+            animate={{ rotateX: 0, opacity: 1, transition: { duration: 0.14, delay: halfTurn, ease: "easeOut" } }}
+            exit={{ rotateX: -85, opacity: 0, transition: { duration: halfTurn, ease: "easeIn" } }}>
+            {value}
+          </motion.span>
+        </AnimatePresence>
       )}
     </span>
   );

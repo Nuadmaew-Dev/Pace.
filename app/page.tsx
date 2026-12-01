@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { FlipClock } from "@/components/flip-clock";
 import { TimelineEditor } from "@/components/timeline-editor";
 import { Button } from "@/components/ui/button";
+import { DurationInput } from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -57,7 +58,7 @@ function SettingRow({ field, value, disabled, onChange }: {
       <Label htmlFor={field.key}><Icon size={17} />{field.label}</Label>
       <div className="stepper">
         <Button size="icon" variant="ghost" aria-label={`ลด${field.label}`} disabled={disabled || value <= min} onClick={() => onChange(value - field.step)}><Minus /></Button>
-        <div className="stepper-value">
+        {field.key !== "rounds" ? <DurationInput id={field.key} label={field.label} value={value} max={max} disabled={disabled} onChange={onChange} /> : <div className="stepper-value">
           <Input id={field.key} type="number" min={min} max={max} step={1} value={draft ?? value} disabled={disabled}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKey}
@@ -66,7 +67,7 @@ function SettingRow({ field, value, disabled, onChange }: {
               setDraft(null);
             }} />
           <span aria-hidden="true">{field.unit}</span>
-        </div>
+        </div>}
         <Button size="icon" variant="ghost" aria-label={`เพิ่ม${field.label}`} disabled={disabled || value >= max} onClick={() => onChange(value + field.step)}><Plus /></Button>
       </div>
     </div>

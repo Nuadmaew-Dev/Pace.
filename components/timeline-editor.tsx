@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { DurationInput } from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { parseDuration, phaseLabels, type PhaseKind, type TimelineRow } from "@/lib/timing";
+import { formatTime, maxTimelineSeconds, parseDuration, phaseLabels, type PhaseKind, type TimelineRow } from "@/lib/timing";
 
 export function TimelineEditor({ rows, locked, activeIndex, onChange }: {
   rows: TimelineRow[];
@@ -34,11 +35,11 @@ export function TimelineEditor({ rows, locked, activeIndex, onChange }: {
 
   return (
     <section className="timeline-section" aria-label="ไทม์ไลน์การฝึก">
-      <p className="timeline-help" id="timeline-help">กรอกเวลาเป็นนาที เช่น 5 หรือ นาที:วินาที เช่น 0:30</p>
+      <p className="timeline-help">ตั้งนาทีและวินาทีแยกกัน แต่ละช่วงอย่างน้อย 1 วินาที</p>
       <ol className="timeline-list" ref={list}>
         {rows.map((row, index) => {
           const label = `ช่วงที่ ${index + 1}`;
-          const invalid = parseDuration(row.duration) === null;
+          const seconds = parseDuration(row.duration);
           return (
             <li key={row.id} className="timeline-row" aria-current={index === activeIndex ? "step" : undefined}>
               <div className="timeline-row-top">
@@ -56,9 +57,8 @@ export function TimelineEditor({ rows, locked, activeIndex, onChange }: {
                     {Object.entries(phaseLabels).map(([kind, name]) => <SelectItem key={kind} value={kind}>{name}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <Input type="text" aria-label={`เวลา${label}`} aria-invalid={invalid} aria-describedby="timeline-help"
-                  placeholder="00:00" maxLength={12} value={row.duration} disabled={locked}
-                  onChange={(event) => edit(index, { duration: event.target.value })} />
+                <DurationInput label={`เวลา${label}`} value={seconds ?? 0} max={maxTimelineSeconds} invalid={seconds === null} disabled={locked}
+                  onChange={(value) => edit(index, { duration: formatTime(value * 1000) })} />
               </div>
             </li>
           );
