@@ -10,7 +10,8 @@ import { AppSettings } from "@/components/app-settings";
 import { CountingClock } from "@/components/counting-clock";
 import { CountingDuration } from "@/components/counting-duration";
 import { HistoryPage } from "@/components/history-page";
-import { CustomTimerGrid, LayoutStudio } from "@/components/layout-studio";
+import { CustomTimerGrid } from "@/components/layout-board";
+import { LayoutStudio } from "@/components/layout-studio";
 import { WorkoutSetup, WorkoutSetupDrawer } from "@/components/workout-setup";
 import { WorkoutsPage } from "@/components/workouts-page";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { productName, version } from "@/package.json";
 import { defaultAppearance, normalizeAppearance, type Appearance } from "@/lib/appearance";
 import { translations } from "@/lib/copy";
 import { defaultCues, defaultDisplay, normalizeCues, normalizeDisplay, type Cues, type Display } from "@/lib/device-preferences";
-import { normalizeLayouts, type SavedLayout } from "@/lib/layout-studio";
+import { layoutReady, normalizeLayouts, type SavedLayout } from "@/lib/layout-studio";
 import { pagesTranslations } from "@/lib/pages-copy";
 import { useScreenWakeLock } from "@/lib/use-screen-wake-lock";
 import { mergeWorkoutTemplates, normalizeLibrary, type SavedWorkout, type TemplateWorkout, type Workout } from "@/lib/workout-library";
@@ -62,7 +63,7 @@ export default function Home() {
   const [preferences, setPreferences] = useState(initialPreferences);
   const currentPreferences = useRef(initialPreferences);
   const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName } = preferences;
-  const activeLayout = savedLayouts.find((layout) => layout.id === activeLayoutId);
+  const activeLayout = savedLayouts.find((layout) => layout.id === activeLayoutId && layoutReady(layout.widgets));
   const fullLayout = displayOptions.layout === "full" && !activeLayout;
   const copy = translations[appearance.language];
   const words = pagesTranslations[appearance.language];
@@ -371,7 +372,7 @@ export default function Home() {
     <div className="timer-actions">
       <Button variant="outline" onClick={resetTimer} aria-label={copy.resetTimer} title={`${copy.resetTimer} (R)`}><RotateCcw /><span>{copy.reset}</span></Button>
       <Button className="primary-action" onClick={toggleTimer} disabled={!canStart}>{running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-        {running ? copy.pause : complete ? copy.restart : paused ? copy.resume : copy.start}
+        <span>{running ? copy.pause : complete ? copy.restart : paused ? copy.resume : copy.start}</span>
       </Button>
       <Button variant="outline" onClick={advance} disabled={interval ? !running && !paused : !running} aria-label={interval ? copy.skip : copy.lap}>
         {interval ? <SkipForward /> : <Flag />}<span>{interval ? copy.skip : copy.lap}</span>
@@ -432,10 +433,11 @@ export default function Home() {
           onSaveCurrent={setupProps.onSave} onUse={useWorkout} onDelete={setupProps.onDelete} onImport={setupProps.onImport} />}
         {page === "history" && <HistoryPage entries={history} copy={copy} words={words} locale={appearance.language === "th" ? "th-TH" : "en"}
           locked={!canLoad} onUse={useWorkout} onDelete={(id) => updatePreferences((current) => ({ history: current.history.filter((entry) => entry.id !== id) }))} />}
-        {page === "studio" && <LayoutStudio entries={savedLayouts} activeId={activeLayoutId} builtIn={displayOptions.layout} copy={copy} words={words}
+        {page === "studio" && <LayoutStudio entries={savedLayouts} activeId={activeLayout?.id ?? null} builtIn={displayOptions.layout} copy={copy} words={words}
           onSave={(layout) => updatePreferences((current) => ({
             savedLayouts: current.savedLayouts.some(({ id }) => id === layout.id)
               ? current.savedLayouts.map((entry) => entry.id === layout.id ? layout : entry) : [...current.savedLayouts, layout],
+            activeLayoutId: current.activeLayoutId === layout.id && !layoutReady(layout.widgets) ? null : current.activeLayoutId,
           }))}
           onApply={(id) => { updatePreferences({ activeLayoutId: id }); navigate("timer"); }}
           onDelete={(id) => updatePreferences((current) => ({ savedLayouts: current.savedLayouts.filter((layout) => layout.id !== id),
