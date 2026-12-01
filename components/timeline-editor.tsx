@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowUp, Copy as CopyIcon, Plus, Repeat2, Trash2 } from "lucide-react";
+import { arrayMove } from "@dnd-kit/sortable";
 import { useEffect, useRef, useState } from "react";
+import { SortableTimeline, SortableTimelineItem } from "@/components/sortable-timeline";
 import { Button } from "@/components/ui/button";
 import { DurationInput } from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
@@ -9,12 +11,6 @@ import type { Copy } from "@/lib/copy";
 
 function newStage(kind: PhaseKind = "work", duration = "01:00"): TimelineRow {
   return { id: crypto.randomUUID(), title: "", kind, duration };
-}
-
-function move<T>(items: T[], index: number, direction: -1 | 1) {
-  const next = [...items];
-  [next[index], next[index + direction]] = [next[index + direction], next[index]];
-  return next;
 }
 
 function insertAfter<T>(items: T[], index: number, item: T) {
@@ -54,11 +50,13 @@ function StageRow({ row, active, onEdit, ...actions }: ItemActions & {
   const { copy, locked, number } = actions;
   const seconds = parseDuration(row.duration);
   return (
-    <li className="timeline-row" aria-current={active ? "step" : undefined}>
+    <SortableTimelineItem id={row.id} className="timeline-row" label={copy.dragStage(number)} active={active} locked={locked}>{(handle) => (
+      <>
       <div className="timeline-row-top">
         <span className="timeline-index" aria-label={`${copy.stage} ${number}`}>{number}</span>
         <Input aria-label={copy.stageName(number)} maxLength={60} value={row.title} placeholder={copy.phase[row.kind]} disabled={locked}
           onChange={(event) => onEdit({ ...row, title: event.target.value })} />
+        {handle}
         <ItemControls {...actions} />
       </div>
       <div className="timeline-row-fields">
@@ -69,7 +67,8 @@ function StageRow({ row, active, onEdit, ...actions }: ItemActions & {
         <DurationInput label={copy.stageTime(number)} units={copy.units} value={seconds ?? 0} max={maxTimelineSeconds} invalid={seconds === null} disabled={locked}
           onChange={(value) => onEdit({ ...row, duration: formatTime(value * 1000) })} />
       </div>
-    </li>
+      </>
+    )}</SortableTimelineItem>
   );
 }
 
@@ -114,35 +113,44 @@ export function TimelineEditor({ items, locked, activeId, copy, onChange }: {
   return (
     <section className="timeline-section" aria-label={copy.timeline}>
       <p className="timeline-help">{copy.timelineHelp}</p>
+      <SortableTimeline items={items} locked={locked} copy={copy} onChange={onChange}
+        label={(item) => item.kind === "group" ? copy.repeatGroup : item.title || copy.phase[item.kind]}>
       <ol className="timeline-list" ref={list}>
         {items.map((item, index) => {
           const number = index + 1;
           const actions = {
             copy, number, locked, first: index === 0, last: index === items.length - 1, only: items.length === 1,
-            onMove: (direction: -1 | 1) => onChange(move(items, index, direction)),
+            onMove: (direction: -1 | 1) => onChange(arrayMove(items, index, index + direction)),
             onDuplicate: () => onChange(insertAfter(items, index, copyItem(item))),
             onRemove: () => onChange(items.filter((_, position) => position !== index)),
           };
           if (item.kind !== "group") return <StageRow key={item.id} row={item} active={item.id === activeId} {...actions} onEdit={(row) => replace(index, row)} />;
           return (
-            <li key={item.id} className="repeat-group" aria-label={`${copy.repeatGroup} ${number}`}>
-              <div className="timeline-row-top"><span className="timeline-index"><Repeat2 size={14} /></span><strong>{copy.repeatGroup}</strong><ItemControls {...actions} group /></div>
+            <SortableTimelineItem key={item.id} id={item.id} className="repeat-group" label={copy.dragGroup(number)}
+              groupName={`${copy.repeatGroup} ${number}`} locked={locked}>{(handle) => (
+              <>
+              <div className="timeline-row-top"><span className="timeline-index"><Repeat2 size={14} /></span><strong>{copy.repeatGroup}</strong>{handle}<ItemControls {...actions} group /></div>
               <RepeatCount value={item.repeat} label={copy.repeats} locked={locked} onChange={(repeat) => replace(index, { ...item, repeat })} />
+              <SortableTimeline items={item.rows} locked={locked} copy={copy} onChange={(rows) => replace(index, { ...item, rows })}
+                label={(row) => row.title || copy.phase[row.kind]}>
               <ol className="group-stages">
                 {item.rows.map((row, rowIndex) => (
                   <StageRow key={row.id} row={row} active={row.id === activeId} copy={copy} number={`${number}.${rowIndex + 1}`} locked={locked}
                     first={rowIndex === 0} last={rowIndex === item.rows.length - 1} only={item.rows.length === 1}
-                    onMove={(direction) => replace(index, { ...item, rows: move(item.rows, rowIndex, direction) })}
+                    onMove={(direction) => replace(index, { ...item, rows: arrayMove(item.rows, rowIndex, rowIndex + direction) })}
                     onDuplicate={() => replace(index, { ...item, rows: insertAfter(item.rows, rowIndex, copyStage(row)) })}
                     onRemove={() => replace(index, { ...item, rows: item.rows.filter((_, position) => position !== rowIndex) })}
                     onEdit={(update) => replace(index, { ...item, rows: item.rows.map((entry) => entry.id === row.id ? update : entry) })} />
                 ))}
               </ol>
+              </SortableTimeline>
               <Button className="group-add" variant="ghost" disabled={locked} onClick={() => replace(index, { ...item, rows: [...item.rows, newStage()] })}><Plus />{copy.groupStage}</Button>
-            </li>
+              </>
+            )}</SortableTimelineItem>
           );
         })}
       </ol>
+      </SortableTimeline>
       <div className="timeline-actions">
         <Button className="timeline-add" variant="outline" disabled={locked} onClick={() => onChange([...items, newStage()])}><Plus />{copy.addStage}</Button>
         <Button className="timeline-add" variant="outline" disabled={locked} onClick={() => {

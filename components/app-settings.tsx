@@ -26,7 +26,7 @@ export function AppSettings({ value, display, cues, copy, onChange, onDisplayCha
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="settings-dialog">
+        <Dialog.Content className="settings-dialog app-settings-dialog">
           <div className="dialog-heading">
             <span className="section-icon"><Settings2 size={19} /></span>
             <div>
@@ -36,55 +36,57 @@ export function AppSettings({ value, display, cues, copy, onChange, onDisplayCha
             <Dialog.Close asChild><Button size="icon" variant="ghost" aria-label={copy.close}><X /></Button></Dialog.Close>
           </div>
 
-          <Tabs.Root defaultValue="appearance">
-            <Tabs.List className="settings-tabs">
-              <Tabs.Trigger value="appearance">{copy.appearance}</Tabs.Trigger>
-              <Tabs.Trigger value="display">{copy.display}</Tabs.Trigger>
-              <Tabs.Trigger value="sound">{copy.audio}</Tabs.Trigger>
-            </Tabs.List>
-            <Tabs.Content value="appearance">
-              <fieldset className="preferences-field">
-                <legend>{copy.theme}</legend>
-                <div className="mode-switch preference-options">
-                  <Button variant="ghost" aria-pressed={value.theme === "dark"} onClick={() => onChange({ ...value, theme: "dark" })}><Moon />{copy.dark}</Button>
-                  <Button variant="ghost" aria-pressed={value.theme === "light"} onClick={() => onChange({ ...value, theme: "light" })}><Sun />{copy.light}</Button>
-                </div>
-              </fieldset>
+          <div className="dialog-body">
+            <Tabs.Root defaultValue="appearance">
+              <Tabs.List className="settings-tabs">
+                <Tabs.Trigger value="appearance">{copy.appearance}</Tabs.Trigger>
+                <Tabs.Trigger value="display">{copy.display}</Tabs.Trigger>
+                <Tabs.Trigger value="sound">{copy.audio}</Tabs.Trigger>
+              </Tabs.List>
+              <Tabs.Content value="appearance" className="appearance-settings-grid">
+                <fieldset className="preferences-field">
+                  <legend>{copy.theme}</legend>
+                  <div className="mode-switch preference-options">
+                    <Button variant="ghost" aria-pressed={value.theme === "dark"} onClick={() => onChange({ ...value, theme: "dark" })}><Moon />{copy.dark}</Button>
+                    <Button variant="ghost" aria-pressed={value.theme === "light"} onClick={() => onChange({ ...value, theme: "light" })}><Sun />{copy.light}</Button>
+                  </div>
+                </fieldset>
 
-              <fieldset className="preferences-field">
-                <legend>{copy.accent}</legend>
-                <div className="theme-swatches">
-                  {accents.map((accent) => (
-                    <Button key={accent} variant="outline" size="icon" className="theme-swatch" aria-label={`${copy.accent} ${accent}`}
-                      aria-pressed={value.accent === accent} onClick={() => onChange({ ...value, accent })}>
-                      <span style={{ backgroundColor: accent }}>{value.accent === accent && <Check />}</span>
-                    </Button>
-                  ))}
-                </div>
-                <div className="color-field">
-                  <Label htmlFor="accent-picker">{copy.customColor}</Label>
-                  <code>{value.accent.toUpperCase()}</code>
-                  <Input id="accent-picker" type="color" value={value.accent}
-                    onChange={(event) => onChange({ ...value, accent: event.target.value })} />
-                </div>
-              </fieldset>
+                <fieldset className="preferences-field">
+                  <legend>{copy.accent}</legend>
+                  <div className="theme-swatches">
+                    {accents.map((accent) => (
+                      <Button key={accent} variant="outline" size="icon" className="theme-swatch" aria-label={`${copy.accent} ${accent}`}
+                        aria-pressed={value.accent === accent} onClick={() => onChange({ ...value, accent })}>
+                        <span style={{ backgroundColor: accent }}>{value.accent === accent && <Check />}</span>
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="color-field">
+                    <Label htmlFor="accent-picker">{copy.customColor}</Label>
+                    <code>{value.accent.toUpperCase()}</code>
+                    <Input id="accent-picker" type="color" value={value.accent}
+                      onChange={(event) => onChange({ ...value, accent: event.target.value })} />
+                  </div>
+                </fieldset>
 
-              <fieldset className="preferences-field">
-                <legend>{copy.language}</legend>
-                <div className="mode-switch preference-options">
-                  <Button variant="ghost" lang="en" aria-pressed={value.language === "en"} onClick={() => onChange({ ...value, language: "en" })}>English</Button>
-                  <Button variant="ghost" lang="th" aria-pressed={value.language === "th"} onClick={() => onChange({ ...value, language: "th" })}>ไทย</Button>
-                </div>
-              </fieldset>
+                <fieldset className="preferences-field">
+                  <legend>{copy.language}</legend>
+                  <div className="mode-switch preference-options">
+                    <Button variant="ghost" lang="en" aria-pressed={value.language === "en"} onClick={() => onChange({ ...value, language: "en" })}>English</Button>
+                    <Button variant="ghost" lang="th" aria-pressed={value.language === "th"} onClick={() => onChange({ ...value, language: "th" })}>ไทย</Button>
+                  </div>
+                </fieldset>
 
-              <ConfirmAction trigger={<Button className="display-reset" variant="outline">{copy.resetDefaults}</Button>} title={copy.confirmReset}
-                description={copy.resetNote} cancel={copy.cancel} confirm={copy.confirm} onConfirm={() => onChange(defaultAppearance)} />
-            </Tabs.Content>
-            <Tabs.Content value="display"><DisplaySettings value={display} copy={copy} onChange={onDisplayChange} /></Tabs.Content>
-            <Tabs.Content value="sound"><SoundSettings value={cues} copy={copy} onChange={onCuesChange} onPreview={onSoundPreview} /></Tabs.Content>
-          </Tabs.Root>
-          <div className="dialog-actions settings-done">
-            <Dialog.Close asChild><Button>{copy.done}</Button></Dialog.Close>
+                <ConfirmAction trigger={<Button className="display-reset" variant="outline">{copy.resetDefaults}</Button>} title={copy.confirmReset}
+                  description={copy.resetNote} cancel={copy.cancel} confirm={copy.confirm} onConfirm={() => onChange(defaultAppearance)} />
+              </Tabs.Content>
+              <Tabs.Content value="display"><DisplaySettings value={display} copy={copy} onChange={onDisplayChange} /></Tabs.Content>
+              <Tabs.Content value="sound"><SoundSettings value={cues} copy={copy} onChange={onCuesChange} onPreview={onSoundPreview} /></Tabs.Content>
+            </Tabs.Root>
+            <div className="dialog-actions settings-done">
+              <Dialog.Close asChild><Button>{copy.done}</Button></Dialog.Close>
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

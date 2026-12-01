@@ -1,17 +1,17 @@
 "use client";
 
 import { Dumbbell, Hourglass, Layers3, Minus, Plus, Settings2, Timer, X, Zap } from "lucide-react";
-import { Dialog } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { TimelineEditor } from "@/components/timeline-editor";
 import { Button } from "@/components/ui/button";
 import { DurationInput } from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { WorkoutLibrary } from "@/components/workout-library";
 import type { Copy } from "@/lib/copy";
 import { boundedSetting, limits, presets } from "@/lib/timing";
-import type { SavedWorkout, Workout } from "@/lib/workout-library";
+import type { SavedWorkout, TemplateWorkout, Workout } from "@/lib/workout-library";
 
 const fields = [
   { key: "prep", icon: Hourglass, step: 5 },
@@ -55,9 +55,10 @@ function SettingRow({ field, copy, value, disabled, onChange }: {
   );
 }
 
-export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library, inline, onChange, onSave, onDelete }: {
+export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library, inline, onChange, onSave, onDelete, onImport }: {
   workout: Workout; copy: Copy; locked: boolean; canSave: boolean; activeId?: string; library: SavedWorkout[]; inline?: boolean;
   onChange: (changes: Partial<Workout>) => void; onSave: (name: string) => void; onDelete: (id: string) => void;
+  onImport: (entries: TemplateWorkout[]) => void;
 }) {
   const { settings, intervalStyle, timeline } = workout;
   const advanced = intervalStyle === "advanced";
@@ -67,7 +68,7 @@ export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library
     <>
       <div className="panel-section">
         {inline && <div className="panel-heading"><span className="section-icon"><Settings2 size={19} /></span><h2>{copy.workoutSetup}</h2></div>}
-        <WorkoutLibrary entries={library} copy={copy} locked={locked} canSave={canSave} onSave={onSave} onLoad={onChange} onDelete={onDelete} />
+        <WorkoutLibrary entries={library} copy={copy} locked={locked} canSave={canSave} onSave={onSave} onLoad={onChange} onDelete={onDelete} onImport={onImport} />
         <div className="mode-switch interval-style" role="group" aria-label={copy.intervalStyle}>
           <Button variant="ghost" aria-pressed={!advanced} disabled={locked} onClick={() => advanced && onChange({ intervalStyle: "short" })}>{copy.short}</Button>
           <Button variant="ghost" aria-pressed={advanced} disabled={locked} onClick={() => !advanced && onChange({ intervalStyle: "advanced" })}>{copy.advanced}</Button>
@@ -98,22 +99,19 @@ export function WorkoutSetup({ workout, copy, locked, canSave, activeId, library
 
 export function WorkoutSetupDrawer({ copy, description, children }: { copy: Copy; description: string; children: ReactNode }) {
   return (
-    <Dialog.Root>
-      <Dialog.Trigger asChild>
+    <Sheet>
+      <SheetTrigger asChild>
         <Button className="setup-trigger" variant="outline"><Settings2 />{copy.setupTime}</Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay setup-overlay" />
-        <Dialog.Content className="setup-drawer">
-          <div className="setup-drawer-heading">
-            <span className="section-icon"><Settings2 size={19} /></span>
-            <div><Dialog.Title>{copy.setupTime}</Dialog.Title><Dialog.Description>{description}</Dialog.Description></div>
-            <Dialog.Close asChild><Button size="icon" variant="ghost" aria-label={copy.closeSetup}><X /></Button></Dialog.Close>
-          </div>
-          <div className="setup-drawer-body">{children}</div>
-          <div className="setup-drawer-footer"><Dialog.Close asChild><Button>{copy.done}</Button></Dialog.Close></div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </SheetTrigger>
+      <SheetContent onEscapeKeyDown={(event) => { if (document.querySelector("[data-timeline-dragging]")) event.preventDefault(); }}>
+        <div className="setup-drawer-heading">
+          <span className="section-icon"><Settings2 size={19} /></span>
+          <div><SheetTitle>{copy.setupTime}</SheetTitle><SheetDescription>{description}</SheetDescription></div>
+          <SheetClose asChild><Button size="icon" variant="ghost" aria-label={copy.closeSetup}><X /></Button></SheetClose>
+        </div>
+        <div className="setup-drawer-body">{children}</div>
+        <div className="setup-drawer-footer"><SheetClose asChild><Button>{copy.done}</Button></SheetClose></div>
+      </SheetContent>
+    </Sheet>
   );
 }

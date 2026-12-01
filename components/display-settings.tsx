@@ -2,9 +2,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { CountingClock } from "@/components/counting-clock";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import type { Copy } from "@/lib/copy";
 import { animations, defaultDisplay, layouts, type Display } from "@/lib/device-preferences";
@@ -34,41 +34,44 @@ export function DisplaySettings({ value, copy, onChange }: { value: Display; cop
     ["next", copy.nextStage], ["keepAwake", copy.keepAwake],
   ] as const;
   return (
-    <>
-      <DisplayPreview value={value} copy={copy} />
-      <fieldset className="preferences-field">
-        <legend>{copy.layout}</legend>
-        <div className="mode-switch preference-options">{layouts.map((layout) => (
-          <Button key={layout} variant="ghost" aria-pressed={value.layout === layout} onClick={() => onChange({ ...value, layout })}>{copy[layout]}</Button>
-        ))}</div>
-      </fieldset>
-      <fieldset className="preferences-field display-toggles">
-        {toggles.map(([key, name]) => (
-          <Label key={key} htmlFor={`display-${key}`}>
-            {name}<Switch id={`display-${key}`} checked={value[key]} onCheckedChange={(checked) => onChange({ ...value, [key]: checked })} />
-          </Label>
-        ))}
-      </fieldset>
-      <fieldset className="preferences-field">
-        <legend>{copy.digits}</legend>
-        <div className="mode-switch preference-options">
-          <Button variant="ghost" aria-pressed={value.size === "auto"} onClick={() => onChange({ ...value, size: "auto" })}>{copy.auto}</Button>
-          <Button variant="ghost" aria-pressed={value.size !== "auto"} onClick={() => { if (value.size === "auto") onChange({ ...value, size: 100 }); }}>{copy.manual}</Button>
-        </div>
-        {value.size !== "auto" && <div className="range-field">
-          <Input type="range" aria-label={copy.digits} min={70} max={140} step={5} value={value.size}
-            onChange={(event) => onChange({ ...value, size: event.target.valueAsNumber })} />
-          <span>{value.size}%</span>
-        </div>}
-      </fieldset>
-      <fieldset className="preferences-field">
-        <legend>{copy.animation}</legend>
-        <div className="mode-switch preference-options">{animations.map((animation) => (
-          <Button key={animation} variant="ghost" aria-pressed={value.animation === animation} onClick={() => onChange({ ...value, animation })}>{copy[animation]}</Button>
-        ))}</div>
-      </fieldset>
-      <ConfirmAction trigger={<Button className="display-reset" variant="outline">{copy.resetDisplay}</Button>} title={copy.confirmDisplay}
-        description={copy.displayResetNote} cancel={copy.cancel} confirm={copy.confirm} onConfirm={() => onChange(defaultDisplay)} />
-    </>
+    <div className="display-settings-grid">
+      <div className="display-overview">
+        <DisplayPreview value={value} copy={copy} />
+        <fieldset className="preferences-field display-toggles">
+          {toggles.map(([key, name]) => (
+            <Label key={key} htmlFor={`display-${key}`}>
+              {name}<Switch id={`display-${key}`} checked={value[key]} onCheckedChange={(checked) => onChange({ ...value, [key]: checked })} />
+            </Label>
+          ))}
+        </fieldset>
+      </div>
+      <div className="display-controls">
+        <fieldset className="preferences-field">
+          <legend>{copy.layout}</legend>
+          <div className="mode-switch preference-options">{layouts.map((layout) => (
+            <Button key={layout} variant="ghost" aria-pressed={value.layout === layout} onClick={() => onChange({ ...value, layout })}>{copy[layout]}</Button>
+          ))}</div>
+        </fieldset>
+        <fieldset className="preferences-field">
+          <legend>{copy.digits}</legend>
+          <div className="mode-switch preference-options">
+            <Button variant="ghost" aria-pressed={value.size === "auto"} onClick={() => onChange({ ...value, size: "auto" })}>{copy.auto}</Button>
+            <Button variant="ghost" aria-pressed={value.size !== "auto"} onClick={() => { if (value.size === "auto") onChange({ ...value, size: 100 }); }}>{copy.manual}</Button>
+          </div>
+          {value.size !== "auto" && <div className="range-field">
+            <Slider label={copy.digits} min={70} max={140} step={5} value={[value.size]} onValueChange={([size]) => onChange({ ...value, size })} />
+            <span>{value.size}%</span>
+          </div>}
+        </fieldset>
+        <fieldset className="preferences-field">
+          <legend>{copy.animation}</legend>
+          <div className="mode-switch preference-options">{animations.map((animation) => (
+            <Button key={animation} variant="ghost" aria-pressed={value.animation === animation} onClick={() => onChange({ ...value, animation })}>{copy[animation]}</Button>
+          ))}</div>
+        </fieldset>
+        <ConfirmAction trigger={<Button className="display-reset" variant="outline">{copy.resetDisplay}</Button>} title={copy.confirmDisplay}
+          description={copy.displayResetNote} cancel={copy.cancel} confirm={copy.confirm} onConfirm={() => onChange(defaultDisplay)} />
+      </div>
+    </div>
   );
 }

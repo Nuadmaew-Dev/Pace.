@@ -29,6 +29,9 @@ export type Copy = {
   resetDisplay: string; confirmDisplay: string; displayResetNote: string;
   classic: string; soft: string; bright: string; silent: string; tone: string; volume: string; previewSound: string;
   storageFailed: string;
+  importJson: string; exportJson: string; exportWorkout: (name: string) => string;
+  importedWorkouts: (count: number) => string; invalidTemplate: string; templateTooLarge: string; exportFailed: string;
+  dragStage: (n: number | string) => string; dragGroup: (n: number | string) => string; sortInstructions: string;
 };
 
 export const translations: Record<Language, Copy> = {
@@ -71,6 +74,12 @@ export const translations: Record<Language, Copy> = {
     resetDisplay: "Reset display", confirmDisplay: "Reset display settings?", displayResetNote: "Restore the default layout, digits, and visible elements.",
     classic: "Classic", soft: "Soft", bright: "Bright", silent: "Silent", tone: "Tone", volume: "Volume", previewSound: "Preview sound",
     storageFailed: "Nuadmaew Pace could not save your changes on this device. Keep the app open to retain them for this session.",
+    importJson: "Import JSON", exportJson: "Export JSON", exportWorkout: (name) => `Export ${name}`,
+    importedWorkouts: (count) => `Imported ${count} ${count === 1 ? "workout" : "workouts"}.`,
+    invalidTemplate: "This file is not a supported workout template.", templateTooLarge: "Workout template files must be under 2 MB.",
+    exportFailed: "This template is too large to export. Export workouts individually.",
+    dragStage: (n) => `Drag stage ${n} to reorder`, dragGroup: (n) => `Drag group ${n} to reorder`,
+    sortInstructions: "Press Space to pick up the item. Use the arrow keys to move it, Space to drop it, or Escape to cancel.",
   },
   th: {
     phase: { prep: "เตรียมตัว", work: "ออกแรง", rest: "พัก" },
@@ -111,5 +120,10 @@ export const translations: Record<Language, Copy> = {
     resetDisplay: "คืนค่าหน้าปัด", confirmDisplay: "คืนค่าหน้าปัดหรือไม่", displayResetNote: "คืนค่าเลย์เอาต์ ตัวเลข และองค์ประกอบที่แสดงเป็นค่าเริ่มต้น",
     classic: "ดั้งเดิม", soft: "นุ่ม", bright: "ใส", silent: "ปิดเสียง", tone: "เสียง", volume: "ระดับเสียง", previewSound: "ฟังตัวอย่างเสียง",
     storageFailed: "Nuadmaew Pace บันทึกการเปลี่ยนแปลงลงเครื่องไม่ได้ เปิดแอปไว้เพื่อใช้ค่าที่ตั้งไว้ในครั้งนี้",
+    importJson: "นำเข้า JSON", exportJson: "ส่งออก JSON", exportWorkout: (name) => `ส่งออก ${name}`,
+    importedWorkouts: (count) => `นำเข้าแล้ว ${count} โปรแกรม`, invalidTemplate: "ไฟล์นี้ไม่ใช่เทมเพลตโปรแกรมฝึกที่รองรับ",
+    templateTooLarge: "ไฟล์เทมเพลตต้องมีขนาดไม่เกิน 2 MB", exportFailed: "เทมเพลตมีขนาดใหญ่เกินไป ลองส่งออกทีละโปรแกรม",
+    dragStage: (n) => `ลากเพื่อจัดลำดับช่วงที่ ${n}`, dragGroup: (n) => `ลากเพื่อจัดลำดับกลุ่มที่ ${n}`,
+    sortInstructions: "กด Space เพื่อหยิบรายการ ใช้ปุ่มลูกศรย้ายตำแหน่ง กด Space เพื่อวาง หรือ Escape เพื่อยกเลิก",
   },
 };

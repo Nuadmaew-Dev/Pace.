@@ -17,7 +17,7 @@ import { defaultAppearance, normalizeAppearance, type Appearance } from "@/lib/a
 import { translations } from "@/lib/copy";
 import { defaultCues, defaultDisplay, normalizeCues, normalizeDisplay, type Cues, type Display } from "@/lib/device-preferences";
 import { useScreenWakeLock } from "@/lib/use-screen-wake-lock";
-import { normalizeLibrary, type SavedWorkout, type Workout } from "@/lib/workout-library";
+import { mergeWorkoutTemplates, normalizeLibrary, type SavedWorkout, type TemplateWorkout, type Workout } from "@/lib/workout-library";
 import {
   defaultTimeline, elapsedAt, emptyClock, formatMilliseconds, formatTime, makePlan,
   makeTimelinePlan, normalizeSettings, normalizeTimeline, presets,
@@ -28,6 +28,10 @@ const storageKey = "pace.preferences";
 const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
 const emptyPlan = { phases: [], total: 0 };
 type Preferences = Workout & { sound: boolean; appearance: Appearance; display: Display; cues: Cues; library: SavedWorkout[] };
+const initialPreferences: Preferences = {
+  settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
+  display: defaultDisplay, cues: defaultCues, library: [],
+};
 function savePreferences(preferences: Preferences) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(preferences));
@@ -39,10 +43,8 @@ function savePreferences(preferences: Preferences) {
 
 export default function Home() {
   const [mode, setMode] = useState<"interval" | "stopwatch">("interval");
-  const [preferences, setPreferences] = useState<Preferences>({
-    settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
-    display: defaultDisplay, cues: defaultCues, library: [],
-  });
+  const [preferences, setPreferences] = useState(initialPreferences);
+  const currentPreferences = useRef(initialPreferences);
   const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library } = preferences;
   const fullLayout = displayOptions.layout === "full";
   const copy = translations[appearance.language];
@@ -87,7 +89,7 @@ export default function Home() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
       if (saved) {
-        setPreferences({
+        const loaded: Preferences = {
           settings: normalizeSettings(saved.settings),
           sound: saved.sound !== false,
           intervalStyle: saved.intervalStyle === "advanced" ? "advanced" : "short",
@@ -96,7 +98,9 @@ export default function Home() {
           display: normalizeDisplay(saved.display),
           cues: normalizeCues(saved.cues),
           library: normalizeLibrary(saved.library),
-        });
+        };
+        currentPreferences.current = loaded;
+        setPreferences(loaded);
       }
     } catch {
       // Defaults also cover unreadable preferences.
@@ -165,8 +169,10 @@ export default function Home() {
     else if (previous && previous.seconds !== seconds && seconds > 0 && seconds <= 3) playCue("tick");
   });
 
-  function updatePreferences(changes: Partial<Preferences>) {
-    const next = { ...preferences, ...changes };
+  function updatePreferences(changes: Partial<Preferences> | ((current: Preferences) => Partial<Preferences>)) {
+    const current = currentPreferences.current;
+    const next = { ...current, ...(typeof changes === "function" ? changes(current) : changes) };
+    currentPreferences.current = next;
     setPreferences(next);
     setStorageFailed(!savePreferences(next));
   }
@@ -256,8 +262,9 @@ export default function Home() {
   const setupProps = {
     workout, copy, locked: settingsLocked, canSave: canStart, activeId: settingsLocked ? phase?.sourceId : undefined, library,
     onChange: updatePlan,
-    onSave: (name: string) => updatePreferences({ library: [...library, { id: crypto.randomUUID(), name, workout }] }),
-    onDelete: (id: string) => updatePreferences({ library: library.filter((entry) => entry.id !== id) }),
+    onSave: (name: string) => updatePreferences((current) => ({ library: [...current.library, { id: crypto.randomUUID(), name, workout }] })),
+    onDelete: (id: string) => updatePreferences((current) => ({ library: current.library.filter((entry) => entry.id !== id) })),
+    onImport: (templates: TemplateWorkout[]) => updatePreferences((current) => ({ library: mergeWorkoutTemplates(current.library, templates) })),
   };
 
   return (
@@ -288,7 +295,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="workspace">
+      <main className="workspace page-transition" key={mode}>
         {storageFailed && <p className="storage-status" role="status">{copy.storageFailed}</p>}
         <div className="page-heading">
           <h1>{interval ? copy.intervalTitle : copy.stopwatchTitle}</h1>

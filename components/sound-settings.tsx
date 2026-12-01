@@ -1,7 +1,7 @@
 import { Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import type { Copy } from "@/lib/copy";
 import { cueKinds, cueTones, type Cue, type CueKind, type Cues } from "@/lib/device-preferences";
 
@@ -24,8 +24,8 @@ export function SoundSettings({ value, copy, onChange, onPreview }: {
                 disabled={value[kind].tone === "silent" || value[kind].volume === 0} onClick={() => onPreview(kind)}><Volume2 /></Button>
             </div>
             <div className="range-field">
-              <Input type="range" aria-label={`${name} · ${copy.volume}`} min={0} max={100} step={5} value={value[kind].volume}
-                disabled={value[kind].tone === "silent"} onChange={(event) => onChange({ ...value, [kind]: { ...value[kind], volume: event.target.valueAsNumber } })} />
+              <Slider label={`${name} · ${copy.volume}`} min={0} max={100} step={5} value={[value[kind].volume]}
+                disabled={value[kind].tone === "silent"} onValueChange={([volume]) => onChange({ ...value, [kind]: { ...value[kind], volume } })} />
               <span>{value[kind].volume}%</span>
             </div>
           </fieldset>
