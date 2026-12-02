@@ -219,7 +219,9 @@ button:not(:disabled) { cursor: pointer; }
 .status > span { height: 7px; width: 7px; border-radius: 50%; background: var(--phase-color); box-shadow: 0 0 9px var(--phase-color); }
 
 .timer-readout { margin: auto 0; padding-block: 25px; text-align: center; }
-.overall-time { margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.overall-time { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 7px; margin-top: 6px;
+  color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.overall-time > span { white-space: nowrap; }
 .overall-time strong { color: var(--ink); }
 .phase-pill {
   display: inline-flex;

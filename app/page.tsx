@@ -484,8 +484,16 @@ export default function Home() {
   );
   const progressBar = (interval || quick) && displayOptions.progress ? <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} /> : null;
   const clockReadout = <CountingClock key={mode} time={display} countsDown={countsDown} fraction={fraction} prefix={quick?.overtime ? "+" : ""} animation={displayOptions.animation} />;
+  const overallElapsed = Math.min(elapsed, total);
   const overallReadout = interval && plan && (
-    <p className="overall-time">{copy.overallRemaining} <strong>{formatTime(Math.ceil(Math.max(0, total - elapsed) / 1000) * 1000)}</strong> / {formatTime(total)}</p>
+    <p className="overall-time">
+      <span title={copy.elapsed}><span className="sr-only">{copy.elapsed} </span><strong>{formatTime(overallElapsed)}</strong></span>
+      <span aria-hidden="true">·</span>
+      <span title={`${copy.overallRemaining} / ${copy.total}`}>
+        <span className="sr-only">{copy.overallRemaining} </span><strong>{formatTime(Math.ceil((total - overallElapsed) / 1000) * 1000)}</strong>
+        <span aria-hidden="true"> / </span><span className="sr-only"> {copy.total} </span>{formatTime(total)}
+      </span>
+    </p>
   );
   const nextLabel = complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || copy.phase[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : copy.workoutEnds;
   const totalLabel = canStart ? <CountingDuration milliseconds={total} /> : "—";
