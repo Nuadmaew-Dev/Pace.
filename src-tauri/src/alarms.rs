@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_notification::NotificationExt;
@@ -12,7 +13,15 @@ pub struct Deadline {
     body: String,
 }
 
-pub struct Scheduler(Sender<Vec<Deadline>>);
+pub struct Scheduler {
+    schedule: Sender<Vec<Deadline>>,
+    notifications: Arc<AtomicBool>,
+}
+
+#[tauri::command]
+pub fn set_alarm_notifications(allowed: bool, state: State<'_, Scheduler>) {
+    state.notifications.store(allowed, Ordering::Relaxed);
+}
 
 #[tauri::command]
 pub fn sync_alarms(alarms: Vec<Deadline>, state: State<'_, Scheduler>) -> Result<(), &'static str> {
@@ -23,7 +32,7 @@ pub fn sync_alarms(alarms: Vec<Deadline>, state: State<'_, Scheduler>) -> Result
     {
         return Err("invalid_alarms");
     }
-    state.0.send(alarms).map_err(|_| "scheduler_closed")
+    state.schedule.send(alarms).map_err(|_| "scheduler_closed")
 }
 
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -47,14 +56,16 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     })?;
+    let notifications = Arc::new(AtomicBool::new(false));
+    let permission = notifications.clone();
     std::thread::Builder::new()
         .name("pace-alarms".into())
-        .spawn(move || run(handle, receive))?;
-    app.manage(Scheduler(send));
+        .spawn(move || run(handle, receive, permission))?;
+    app.manage(Scheduler { schedule: send, notifications });
     Ok(())
 }
 
-fn run(app: AppHandle, receive: Receiver<Vec<Deadline>>) {
+fn run(app: AppHandle, receive: Receiver<Vec<Deadline>>, notifications: Arc<AtomicBool>) {
     let mut scheduled: Vec<Deadline> = Vec::new();
     let mut delivered = std::collections::HashMap::new();
     loop {
@@ -65,13 +76,20 @@ fn run(app: AppHandle, receive: Receiver<Vec<Deadline>>) {
             }
             if delivered.insert(alarm.id.clone(), alarm.at) != Some(alarm.at) {
                 let _ = app.emit_to("main", "alarm-due", alarm);
-                let _ = app
-                    .notification()
-                    .builder()
-                    .title(&alarm.title)
-                    .body(&alarm.body)
-                    .extra("paceAlarm", &alarm.id)
-                    .show();
+                if notifications.load(Ordering::Relaxed)
+                    && matches!(
+                        crate::notification_permissions::windows_notification_status(app.clone()),
+                        "allowed" | "unknown"
+                    )
+                {
+                    let _ = app
+                        .notification()
+                        .builder()
+                        .title(&alarm.title)
+                        .body(&alarm.body)
+                        .extra("paceAlarm", &alarm.id)
+                        .show();
+                }
             }
             false
         });

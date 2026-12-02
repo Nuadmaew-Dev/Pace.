@@ -9,6 +9,8 @@ import {
 import { AlarmsPage } from "@/components/alarms-page";
 import { alarmTranslations, nextAlarmTime, normalizeAlarms, snoozeMilliseconds, type Alarm } from "@/lib/alarms";
 import { useAlarmScheduler } from "@/lib/use-alarm-scheduler";
+import { NotificationSettings } from "@/components/notification-settings";
+import { normalizeNotificationPreference, notificationTranslations, type NotificationPreference } from "@/lib/notification-preferences";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { AppSettings } from "@/components/app-settings";
@@ -54,11 +56,12 @@ type Preferences = Workout & {
   savedLayouts: SavedLayout[]; activeLayoutId: string | null; history: HistoryEntry[]; workoutName: string;
   quickSettings: QuickSettings;
   alarms: Alarm[];
+  notifications: NotificationPreference;
 };
 const initialPreferences: Preferences = {
   settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
   display: defaultDisplay, cues: defaultCues, library: [],
-  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "", quickSettings: defaultQuickSettings, alarms: [],
+  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "", quickSettings: defaultQuickSettings, alarms: [], notifications: "ask",
 };
 function savePreferences(preferences: Preferences) {
   try {
@@ -83,6 +86,7 @@ export default function Home() {
   const words = pagesTranslations[appearance.language];
   const quickCopy = quickTranslations[appearance.language];
   const alarmCopy = alarmTranslations[appearance.language];
+  const notificationCopy = notificationTranslations[appearance.language];
   const [ringingAlarms, setRingingAlarms] = useState<string[]>([]);
   const [storageFailed, setStorageFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -177,6 +181,7 @@ export default function Home() {
             workoutName: typeof saved.workoutName === "string" ? saved.workoutName.slice(0, 48) : "",
             quickSettings: normalizeQuickSettings(saved.quickSettings),
             alarms: normalizeAlarms(saved.alarms),
+            notifications: normalizeNotificationPreference(saved.notifications),
           };
           if (migrate && raw !== null) localStorage.setItem(storageKey, raw);
           currentPreferences.current = loaded;
@@ -236,7 +241,7 @@ export default function Home() {
 
   useScreenWakeLock(running && displayOptions.keepAwake);
 
-  const alarmError = useAlarmScheduler(startup === "ready", alarms, alarmCopy, ({ id, at }) => {
+  const alarmError = useAlarmScheduler(startup === "ready", alarms, alarmCopy, preferences.notifications === "allowed", ({ id, at }) => {
     const alarm = currentPreferences.current.alarms.find((entry) => entry.id === id);
     if (!alarm || nextAlarmTime(alarm, at - 1) !== at) return;
     updatePreferences((current) => ({
@@ -592,6 +597,8 @@ export default function Home() {
             <Button size="icon" variant="outline" aria-label={copy.sound} aria-pressed={sound} title={sound ? copy.mute : copy.unmute} onClick={toggleSound}>{sound ? <Volume2 /> : <VolumeX />}</Button>
             <Button size="icon" variant="outline" aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen} title={`${fullscreen ? copy.exitFullscreen : copy.fullscreen} (F)`} onClick={toggleFullscreen}>{fullscreen ? <Minimize /> : <Maximize />}</Button>
             <AppSettings value={appearance} display={displayOptions} cues={cues} copy={copy} timerActive={hasUnfinishedTimer}
+              notificationCopy={notificationCopy} notifications={preferences.notifications}
+              onNotificationsChange={(notifications) => updatePreferences({ notifications })}
               onChange={(value) => updatePreferences({ appearance: value })}
               onDisplayChange={(value) => updatePreferences({ display: value,
                 ...(value === defaultDisplay || value.layout !== displayOptions.layout ? { activeLayoutId: null } : {}) })}
@@ -657,6 +664,10 @@ export default function Home() {
         </div>
         )}
 
+        {alarmView && preferences.notifications === "ask" && (
+          <NotificationSettings copy={notificationCopy} preference={preferences.notifications} prompt
+            onChange={(notifications) => updatePreferences({ notifications })} />
+        )}
         {alarmView && <AlarmsPage alarms={alarms} workouts={library} copy={copy} words={alarmCopy} locale={appearance.language} animation={displayOptions.animation}
           onSave={saveAlarm}
           onDelete={(id) => {

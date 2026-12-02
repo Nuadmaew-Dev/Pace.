@@ -5,7 +5,7 @@ import { nextAlarmTime, type Alarm, type AlarmCopy } from "./alarms";
 
 export type AlarmDeadline = { id: string; at: number; title: string; body: string };
 
-export function useAlarmScheduler(ready: boolean, alarms: Alarm[], copy: AlarmCopy, onDue: (alarm: AlarmDeadline) => void, onOpen: (id: string) => void) {
+export function useAlarmScheduler(ready: boolean, alarms: Alarm[], copy: AlarmCopy, notify: boolean, onDue: (alarm: AlarmDeadline) => void, onOpen: (id: string) => void) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState(false);
   const ring = useEffectEvent(onDue);
@@ -32,6 +32,12 @@ export function useAlarmScheduler(ready: boolean, alarms: Alarm[], copy: AlarmCo
     void subscribe();
     return () => { closed = true; remove.splice(0).forEach((unlisten) => unlisten()); };
   }, [ready]);
+
+  useEffect(() => {
+    if (ready && isTauri()) {
+      void invoke("set_alarm_notifications", { allowed: notify }).catch(() => {});
+    }
+  }, [notify, ready]);
 
   useEffect(() => {
     if (!connected) return;

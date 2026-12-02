@@ -6,6 +6,7 @@ import { useState } from "react";
 import { DisplaySettings } from "@/components/display-settings";
 import { SoundSettings } from "@/components/sound-settings";
 import { UpdateSettings } from "@/components/update-settings";
+import { NotificationSettings } from "@/components/notification-settings";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
@@ -13,15 +14,19 @@ import { Label } from "@/components/ui/label";
 import { defaultAppearance, type Appearance } from "@/lib/appearance";
 import type { Copy } from "@/lib/copy";
 import type { CueKind, Cues, Display } from "@/lib/device-preferences";
+import type { NotificationCopy, NotificationPreference } from "@/lib/notification-preferences";
 import { version } from "@/package.json";
 
 const accents = [defaultAppearance.accent, "#63aaff", "#56d4ac", "#ffb367", "#ff83ad"];
 
-export function AppSettings({ value, display, cues, copy, timerActive, onChange, onDisplayChange, onCuesChange, onSoundPreview }: {
+export function AppSettings({ value, display, cues, copy, timerActive, notificationCopy, notifications, onNotificationsChange, onChange, onDisplayChange, onCuesChange, onSoundPreview }: {
   value: Appearance; display: Display; cues: Cues; copy: Copy;
   onChange: (value: Appearance) => void; onDisplayChange: (value: Display) => void; onCuesChange: (value: Cues) => void;
   onSoundPreview: (kind: CueKind) => void;
   timerActive: boolean;
+  notificationCopy: NotificationCopy;
+  notifications: NotificationPreference;
+  onNotificationsChange: (preference: NotificationPreference) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -37,7 +42,7 @@ export function AppSettings({ value, display, cues, copy, timerActive, onChange,
             <span className="section-icon"><Settings2 size={19} /></span>
             <div>
               <Dialog.Title>{copy.settings}</Dialog.Title>
-              <Dialog.Description className="sr-only">{`${copy.appearance}, ${copy.display}, ${copy.audio}, ${copy.updates.tab}`}</Dialog.Description>
+              <Dialog.Description className="sr-only">{`${copy.appearance}, ${copy.display}, ${copy.audio}, ${notificationCopy.tab}, ${copy.updates.tab}`}</Dialog.Description>
             </div>
             <Dialog.Close asChild><Button disabled={installing} size="icon" variant="ghost" aria-label={copy.close}><X /></Button></Dialog.Close>
           </div>
@@ -48,6 +53,7 @@ export function AppSettings({ value, display, cues, copy, timerActive, onChange,
                 <Tabs.Trigger value="appearance" disabled={installing}>{copy.appearance}</Tabs.Trigger>
                 <Tabs.Trigger value="display" disabled={installing}>{copy.display}</Tabs.Trigger>
                 <Tabs.Trigger value="sound" disabled={installing}>{copy.audio}</Tabs.Trigger>
+                <Tabs.Trigger value="notifications" disabled={installing}>{notificationCopy.tab}</Tabs.Trigger>
                 <Tabs.Trigger value="updates">{copy.updates.tab}</Tabs.Trigger>
               </Tabs.List>
               <Tabs.Content value="appearance" className="appearance-settings-grid">
@@ -90,6 +96,9 @@ export function AppSettings({ value, display, cues, copy, timerActive, onChange,
               </Tabs.Content>
               <Tabs.Content value="display"><DisplaySettings value={display} copy={copy} onChange={onDisplayChange} /></Tabs.Content>
               <Tabs.Content value="sound"><SoundSettings value={cues} copy={copy} onChange={onCuesChange} onPreview={onSoundPreview} /></Tabs.Content>
+              <Tabs.Content value="notifications">
+                <NotificationSettings copy={notificationCopy} preference={notifications} onChange={onNotificationsChange} />
+              </Tabs.Content>
               <Tabs.Content value="updates">
                 <UpdateSettings version={version} copy={copy.updates} timerActive={timerActive} onInstallingChange={setInstalling} />
               </Tabs.Content>

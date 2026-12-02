@@ -428,7 +428,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .confirmation-dialog { z-index: 63; max-width: 400px; }
 .confirmation-dialog p { margin-top: 9px; }
 .confirmation-dialog .dialog-actions { justify-content: flex-end; }
-.settings-tabs { display: flex; gap: 4px; margin-top: 15px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 15px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
 .settings-tabs [role="tab"] { flex: 1; padding: 8px 5px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--muted); }
 .settings-tabs [role="tab"][data-state="active"] { background: var(--highlight); color: var(--accent-ink); }
 .settings-tabs [role="tab"]:focus-visible { outline: 2px solid var(--action-color); }
@@ -438,6 +438,9 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .update-version { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
 .update-version strong { font-variant-numeric: tabular-nums; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notification-panel { display: grid; gap: 8px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.notification-panel p { color: var(--muted); font-size: 13px; }
+.settings-dialog .notification-panel { margin: 14px 0 0; }
 .appearance-settings-grid[data-state="active"], .display-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
 .appearance-settings-grid > .display-reset { justify-self: start; align-self: end; }
 .display-preview {

@@ -2,6 +2,7 @@
 
 mod alarms;
 mod migration;
+mod notification_permissions;
 
 use std::io::Write;
 use std::path::Path;
@@ -103,7 +104,10 @@ fn main() {
             read_legacy_preferences,
             updates_configured,
             save_workout_export,
-            alarms::sync_alarms
+            alarms::sync_alarms,
+            alarms::set_alarm_notifications,
+            notification_permissions::windows_notification_status,
+            notification_permissions::open_windows_notification_settings
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Nuadmaew Pace");
