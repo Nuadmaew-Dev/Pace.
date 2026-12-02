@@ -510,6 +510,20 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .feature-empty, .feature-notice { margin-block: 10px; color: var(--muted); font-size: 13px; }
 .feature-panel-heading { display: grid; gap: 9px; padding: 16px 19px; }
 .feature-input { height: 38px; width: 100%; border: 1px solid var(--line); border-radius: 9px; padding-inline: 9px; font-size: 13px; text-align: start; }
+.alarm-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; align-items: start; }
+.alarm-panel { display: grid; gap: 12px; padding: 16px; }
+.alarm-meta, .alarm-row small, .alarm-banner p { color: var(--muted); font-size: 12px; }
+.alarm-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.alarm-row > div { display: grid; flex: 1; min-width: 90px; overflow-wrap: anywhere; }
+.alarm-row strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.alarm-editor h2 { font-size: 17px; font-weight: 750; }
+.alarm-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; }
+.alarm-fields > div { display: grid; gap: 5px; }
+.alarm-week { display: flex; flex-wrap: wrap; gap: 5px; }
+.alarm-week button { padding-inline: 8px; }
+.alarm-week button[aria-pressed="true"] { color: var(--accent-ink); background: var(--highlight); }
+.alarm-banner { margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--field); padding: 12px; }
+.alarm-banner p { width: 100%; }
 .workout-editor-main > .panel-section:first-child { padding-top: 0; }
 .workout-plan-summary { border-top: 1px solid var(--line); }
 .workout-plan-summary h3 { font-size: 15px; font-weight: 800; }

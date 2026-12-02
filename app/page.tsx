@@ -5,6 +5,9 @@ import {
   Maximize, Minimize, Pause, Play, Plus, RotateCcw, SkipForward, Target,
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
+import { AlarmsPage } from "@/components/alarms-page";
+import { alarmTranslations, nextAlarmTime, normalizeAlarms, snoozeMilliseconds, type Alarm } from "@/lib/alarms";
+import { useAlarmScheduler } from "@/lib/use-alarm-scheduler";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { AppSettings } from "@/components/app-settings";
@@ -39,7 +42,7 @@ const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
 const quickIcons = { countdown: Hourglass, emom: Zap, amrap: Target };
 type Mode = "interval" | "stopwatch" | QuickMode;
 const emptyPlan = { phases: [], total: 0 };
-const pages = ["timer", "workouts", "studio", "history"] as const;
+const pages = ["timer", "workouts", "studio", "history", "alarms"] as const;
 type Page = typeof pages[number];
 function pageFromHash(): Page {
   return pages.find((page) => `#${page}` === window.location.hash) ?? "timer";
@@ -48,11 +51,12 @@ type Preferences = Workout & {
   sound: boolean; appearance: Appearance; display: Display; cues: Cues; library: SavedWorkout[];
   savedLayouts: SavedLayout[]; activeLayoutId: string | null; history: HistoryEntry[]; workoutName: string;
   quickSettings: QuickSettings;
+  alarms: Alarm[];
 };
 const initialPreferences: Preferences = {
   settings: presets[0].settings, sound: true, intervalStyle: "short", timeline: defaultTimeline, appearance: defaultAppearance,
   display: defaultDisplay, cues: defaultCues, library: [],
-  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "", quickSettings: defaultQuickSettings,
+  savedLayouts: [], activeLayoutId: null, history: [], workoutName: "", quickSettings: defaultQuickSettings, alarms: [],
 };
 function savePreferences(preferences: Preferences) {
   try {
@@ -69,12 +73,14 @@ export default function Home() {
   const [preferences, setPreferences] = useState(initialPreferences);
   const currentPreferences = useRef(initialPreferences);
   const [startup, setStartup] = useState<"loading" | "ready" | "migration-error">("loading");
-  const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName, quickSettings } = preferences;
+  const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName, quickSettings, alarms } = preferences;
   const activeLayout = savedLayouts.find((layout) => layout.id === activeLayoutId && layoutReady(layout.widgets));
   const fullLayout = displayOptions.layout === "full" && !activeLayout;
   const copy = translations[appearance.language];
   const words = pagesTranslations[appearance.language];
   const quickCopy = quickTranslations[appearance.language];
+  const alarmCopy = alarmTranslations[appearance.language];
+  const [ringingAlarms, setRingingAlarms] = useState<string[]>([]);
   const [storageFailed, setStorageFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [compactHeader, setCompactHeader] = useState(false);
@@ -167,6 +173,7 @@ export default function Home() {
             history: normalizeHistory(saved.history),
             workoutName: typeof saved.workoutName === "string" ? saved.workoutName.slice(0, 48) : "",
             quickSettings: normalizeQuickSettings(saved.quickSettings),
+            alarms: normalizeAlarms(saved.alarms),
           };
           if (migrate && raw !== null) localStorage.setItem(storageKey, raw);
           currentPreferences.current = loaded;
@@ -225,6 +232,27 @@ export default function Home() {
   }, [running, page]);
 
   useScreenWakeLock(running && displayOptions.keepAwake);
+
+  const alarmError = useAlarmScheduler(startup === "ready", alarms, alarmCopy, ({ id, at }) => {
+    const alarm = currentPreferences.current.alarms.find((entry) => entry.id === id);
+    if (!alarm || nextAlarmTime(alarm, at - 1) !== at) return;
+    updatePreferences((current) => ({
+      alarms: current.alarms.map((entry) => entry.id === id
+        ? { ...entry, lastFired: at, snoozeAt: undefined, enabled: entry.days.length > 0 }
+        : entry),
+    }));
+    setRingingAlarms((current) => current.includes(id) ? current : [...current, id]);
+    if (sound) void activateAudio()?.then(() => playCue("complete"));
+  }, (id) => {
+    const workoutId = currentPreferences.current.alarms.find((alarm) => alarm.id === id)?.workoutId;
+    const workout = library.find((entry) => entry.id === workoutId);
+    if (workout && canLoad) {
+      useWorkout(workout);
+      dismissAlarm(id);
+    } else {
+      navigate("alarms");
+    }
+  });
 
   function playCue(kind: PhaseKind | "complete" | "tick", preview = false) {
     const context = audioContext.current;
@@ -288,6 +316,20 @@ export default function Home() {
     if (settingsLocked) return;
     updatePreferences(changes);
     setIntervalClock(emptyClock);
+  }
+
+  function dismissAlarm(id: string) {
+    setRingingAlarms((entries) => entries.filter((entry) => entry !== id));
+  }
+
+  function saveAlarm(alarm: Alarm) {
+    void activateAudio();
+    updatePreferences((current) => ({
+      alarms: current.alarms.some((entry) => entry.id === alarm.id)
+        ? current.alarms.map((entry) => entry.id === alarm.id ? alarm : entry)
+        : [...current.alarms, alarm],
+    }));
+    dismissAlarm(alarm.id);
   }
 
   function navigate(next: Page) {
@@ -534,7 +576,7 @@ export default function Home() {
           <nav className="mode-switch page-nav" aria-label={words.pages}>
             {pages.map((view) => (
               <Button key={view} variant="ghost" aria-current={page === view ? "page" : undefined}
-                data-running={view === "timer" && running && page !== "timer" ? true : undefined} onClick={() => navigate(view)}>{words[view]}</Button>
+                  data-running={view === "timer" && running && page !== "timer" ? true : undefined} onClick={() => navigate(view)}>{view === "alarms" ? alarmCopy.title : words[view]}</Button>
             ))}
           </nav>
           <div className="header-actions">
@@ -551,6 +593,31 @@ export default function Home() {
       </header>
 
       <main className="workspace page-transition" key={page === "timer" ? `timer-${mode}` : page}>
+        {alarmError && <p className="storage-status" role="alert">{alarmCopy.error}</p>}
+        {ringingAlarms.map((id) => {
+          const alarm = alarms.find((entry) => entry.id === id);
+          if (!alarm) return null;
+          const workout = library.find((entry) => entry.id === alarm.workoutId);
+          return <div className="alarm-banner" role="alert" key={id}>
+            <strong>{alarm.title || alarmCopy.reminder}</strong>
+            <div className="feature-actions">
+              {workout && <Button disabled={!canLoad} onClick={() => { useWorkout(workout); dismissAlarm(id); }}>{alarmCopy.openWorkout}</Button>}
+              <Button variant="outline" onClick={() => saveAlarm({ ...alarm, enabled: true, snoozeAt: Date.now() + snoozeMilliseconds })}>{alarmCopy.snooze}</Button>
+              <Button variant="ghost" onClick={() => dismissAlarm(id)}>{alarmCopy.dismiss}</Button>
+            </div>
+            {workout && !canLoad && <p>{alarmCopy.timerLocked}</p>}
+          </div>;
+        })}
+        {page === "alarms" && <AlarmsPage alarms={alarms} workouts={library} copy={copy} words={alarmCopy} locale={appearance.language}
+          onSave={saveAlarm}
+          onDelete={(id) => {
+            updatePreferences((current) => ({ alarms: current.alarms.filter((alarm) => alarm.id !== id) }));
+            dismissAlarm(id);
+          }}
+          onToggle={(id, enabled) => {
+            const alarm = currentPreferences.current.alarms.find((entry) => entry.id === id);
+            if (alarm) saveAlarm({ ...alarm, enabled, snoozeAt: undefined });
+          }} />}
         {storageFailed && <p className="storage-status" role="status">{copy.storageFailed}</p>}
         {page === "workouts" && <WorkoutsPage entries={library} copy={copy} words={words} locked={!canLoad}
           canSaveCurrent={plan !== null} onSave={(entry) => updatePreferences((current) => ({

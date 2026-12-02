@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod alarms;
 mod migration;
 
 use std::io::Write;
@@ -93,10 +94,16 @@ fn main() {
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            alarms::setup(app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             read_legacy_preferences,
             updates_configured,
-            save_workout_export
+            save_workout_export,
+            alarms::sync_alarms
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Nuadmaew Pace");
