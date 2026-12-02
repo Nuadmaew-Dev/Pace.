@@ -10,6 +10,7 @@ The Windows app uses Tauri 2, Rust, and a statically exported Next.js frontend.
 
 ## Remaining release work
 
+- Use `0.x.x` numbering for future development and beta builds. The first public release is `v1.0.0`, followed by `v1.x.x`. Mark any published beta as a GitHub prerelease.
 - The offline Windows v2.2.0 build adds overall Interval time, saved workout duplication, native JSON export, and rectangular Layout Studio blocks with shared outlines.
 - Verified the v2.2.0 executable, timer and layout behavior, legacy layout loading, browser JSON exports, and native file writing with UTF-8 and failure cleanup. Native Save As button and cancellation still need an interactive check. Keep the v2.1.0 build until that check passes.
 - The local Git remote is `https://github.com/Nuadmaew-Dev/Pace..git`.
