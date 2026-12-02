@@ -1,25 +1,36 @@
 import { Bell, Pencil, Plus, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { CountingClock } from "@/components/counting-clock";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { maxAlarms, newAlarm, nextAlarmTime, weekdays, type Alarm, type AlarmCopy } from "@/lib/alarms";
+import { formatAlarmCountdown, maxAlarms, newAlarm, nextAlarmTime, weekdays, type Alarm, type AlarmCopy } from "@/lib/alarms";
 import type { Copy } from "@/lib/copy";
+import type { Display } from "@/lib/device-preferences";
 import type { SavedWorkout } from "@/lib/workout-library";
 
-export function AlarmsPage({ alarms, workouts, copy, words, locale, onSave, onDelete, onToggle }: {
-  alarms: Alarm[]; workouts: SavedWorkout[]; copy: Copy; words: AlarmCopy; locale: string;
+export function AlarmsPage({ alarms, workouts, copy, words, locale, animation, onSave, onDelete, onToggle }: {
+  alarms: Alarm[]; workouts: SavedWorkout[]; copy: Copy; words: AlarmCopy; locale: string; animation: Display["animation"];
   onSave: (alarm: Alarm) => void; onDelete: (id: string) => void; onToggle: (id: string, enabled: boolean) => void;
 }) {
   const [draft, setDraft] = useState<Alarm | null>(null);
   const [repeat, setRepeat] = useState(false);
   const id = useId();
-  const now = Date.now();
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
-  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const weekday = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short" }), [locale]);
+  const dateTime = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }), [locale]);
+  const scheduledAlarms = useMemo(() => alarms.map((alarm) => ({ alarm, at: nextAlarmTime(alarm, now) })), [alarms, now]);
+  const first = scheduledAlarms.reduce<{ alarm: Alarm; at: number } | null>((nearest, { alarm, at }) => (
+    at !== null && (nearest === null || at < nearest.at) ? { alarm, at } : nearest
+  ), null);
+  const closest = first ? formatAlarmCountdown(first.at - now) : null;
   const next = draft && nextAlarmTime({ ...draft, enabled: true, lastFired: undefined, snoozeAt: undefined }, now);
   const invalid = repeat && !draft?.days.length ? words.chooseDays : !next ? words.future : "";
 
@@ -30,21 +41,34 @@ export function AlarmsPage({ alarms, workouts, copy, words, locale, onSave, onDe
 
   return (
     <>
-      <div className="feature-heading">
-        <div><h1>{words.title}</h1><p>{words.intro}</p></div>
-        <Button variant="outline" disabled={alarms.length >= maxAlarms} onClick={() => edit(newAlarm())}><Plus />{words.add}</Button>
-      </div>
+      <section className="timer-card alarm-clock" aria-labelledby={`${id}-heading`}>
+        <div className="timer-top">
+          <h1 id={`${id}-heading`} className="timer-mode"><Bell size={16} />{words.title}</h1>
+          <Button variant="outline" disabled={alarms.length >= maxAlarms} onClick={() => edit(newAlarm())}><Plus />{words.add}</Button>
+        </div>
+        <div className="timer-readout">
+          {first && closest ? <>
+            <div className="phase-pill"><span>{words.nextAlarm} · {first.alarm.title || words.unnamed}</span></div>
+            <CountingClock time={closest.time} countsDown animation={animation} />
+            <p className="alarm-meta">{closest.days > 0 && `${words.days(closest.days)} · `}{dateTime.format(first.at)}</p>
+          </> : <>
+            <p className="alarm-empty-clock">{words.noUpcoming}</p>
+            <p className="alarm-meta">{words.intro}</p>
+          </>}
+        </div>
+      </section>
       <div className="alarm-layout">
         <section className="feature-panel alarm-panel" aria-label={words.title}>
           <p className="alarm-meta">{words.keepOpen}</p>
           {alarms.length ? <ul className="feature-list">
-            {alarms.map((alarm) => {
+            {scheduledAlarms.map(({ alarm, at: schedule }) => {
               const name = alarm.title || words.unnamed;
-              const schedule = nextAlarmTime(alarm, now);
               const canEnable = Boolean(nextAlarmTime({ ...alarm, enabled: true }, now));
+              const remaining = schedule === null ? null : formatAlarmCountdown(schedule - now);
               return (
                 <li className="alarm-row" key={alarm.id}>
                   <div><strong>{alarm.time}</strong><span>{name}</span><small>{schedule ? dateTime.format(schedule) : canEnable ? words.disabled : words.elapsed}</small></div>
+                  {remaining && <span className="alarm-countdown" role="timer">{remaining.days > 0 && `${words.days(remaining.days)} · `}{remaining.time}</span>}
                   <Switch aria-label={name} checked={alarm.enabled} disabled={!alarm.enabled && !canEnable} onCheckedChange={(enabled) => onToggle(alarm.id, enabled)} />
                   <Button variant="ghost" size="icon" aria-label={`${words.edit} · ${name}`} onClick={() => edit(alarm)}><Pencil /></Button>
                   <ConfirmAction title={words.remove} description={words.removeNote} cancel={copy.cancel} confirm={copy.remove}

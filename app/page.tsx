@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bell,
   ArrowRight, AudioLines, CircleCheck, Flag, Hourglass,
   Maximize, Minimize, Pause, Play, Plus, RotateCcw, SkipForward, Target,
   Timer, Volume2, VolumeX, Watch, Zap,
@@ -42,7 +43,8 @@ const phaseIcons = { prep: Hourglass, work: Zap, rest: Timer };
 const quickIcons = { countdown: Hourglass, emom: Zap, amrap: Target };
 type Mode = "interval" | "stopwatch" | QuickMode;
 const emptyPlan = { phases: [], total: 0 };
-const pages = ["timer", "workouts", "studio", "history", "alarms"] as const;
+const primaryPages = ["timer", "workouts", "studio", "history"] as const;
+const pages = [...primaryPages, "alarms"] as const;
 type Page = typeof pages[number];
 function pageFromHash(): Page {
   return pages.find((page) => `#${page}` === window.location.hash) ?? "timer";
@@ -69,6 +71,7 @@ function savePreferences(preferences: Preferences) {
 
 export default function Home() {
   const [page, setPage] = useState<Page>("timer");
+  const alarmView = page === "alarms";
   const [mode, setMode] = useState<Mode>("interval");
   const [preferences, setPreferences] = useState(initialPreferences);
   const currentPreferences = useRef(initialPreferences);
@@ -340,6 +343,12 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
 
+  function showTimer(next: Mode) {
+    if (running && mode !== next) return;
+    setMode(next);
+    navigate("timer");
+  }
+
   function useWorkout(entry: TemplateWorkout, returnToTimer = true) {
     if (!canLoad) return;
     updatePreferences({ ...entry.workout, workoutName: entry.name });
@@ -574,9 +583,9 @@ export default function Home() {
             </span>
           </div>
           <nav className="mode-switch page-nav" aria-label={words.pages}>
-            {pages.map((view) => (
-              <Button key={view} variant="ghost" aria-current={page === view ? "page" : undefined}
-                  data-running={view === "timer" && running && page !== "timer" ? true : undefined} onClick={() => navigate(view)}>{view === "alarms" ? alarmCopy.title : words[view]}</Button>
+            {primaryPages.map((view) => (
+              <Button key={view} variant="ghost" aria-current={page === view || (view === "timer" && alarmView) ? "page" : undefined}
+                data-running={view === "timer" && running && page !== "timer" ? true : undefined} onClick={() => navigate(view)}>{words[view]}</Button>
             ))}
           </nav>
           <div className="header-actions">
@@ -608,16 +617,6 @@ export default function Home() {
             {workout && !canLoad && <p>{alarmCopy.timerLocked}</p>}
           </div>;
         })}
-        {page === "alarms" && <AlarmsPage alarms={alarms} workouts={library} copy={copy} words={alarmCopy} locale={appearance.language}
-          onSave={saveAlarm}
-          onDelete={(id) => {
-            updatePreferences((current) => ({ alarms: current.alarms.filter((alarm) => alarm.id !== id) }));
-            dismissAlarm(id);
-          }}
-          onToggle={(id, enabled) => {
-            const alarm = currentPreferences.current.alarms.find((entry) => entry.id === id);
-            if (alarm) saveAlarm({ ...alarm, enabled, snoozeAt: undefined });
-          }} />}
         {storageFailed && <p className="storage-status" role="status">{copy.storageFailed}</p>}
         {page === "workouts" && <WorkoutsPage entries={library} copy={copy} words={words} locked={!canLoad}
           canSaveCurrent={plan !== null} onSave={(entry) => updatePreferences((current) => ({
@@ -636,26 +635,40 @@ export default function Home() {
           onApply={(id) => { updatePreferences({ activeLayoutId: id }); navigate("timer"); }}
           onDelete={(id) => updatePreferences((current) => ({ savedLayouts: current.savedLayouts.filter((layout) => layout.id !== id),
             activeLayoutId: current.activeLayoutId === id ? null : current.activeLayoutId }))} />}
-        {page === "timer" && <>
+        {(page === "timer" || alarmView) && (
         <div className="timer-heading">
-          <div className="page-heading">
+          {!alarmView && <div className="page-heading">
             <h1>{timerTitle}</h1>
             <p>{timerHelp}</p>
-          </div>
+          </div>}
           <div className="timer-toolbar">
             <nav className="mode-switch" aria-label={copy.timerMode}>
-              <Button variant="ghost" aria-pressed={interval} disabled={!interval && running} onClick={() => setMode("interval")}><Timer />{copy.interval}</Button>
-              <Button variant="ghost" aria-pressed={mode === "stopwatch"} disabled={mode !== "stopwatch" && running} onClick={() => setMode("stopwatch")}><Watch />{copy.stopwatch}</Button>
+              <Button variant="ghost" aria-pressed={!alarmView && interval} disabled={!interval && running} onClick={() => showTimer("interval")}><Timer />{copy.interval}</Button>
+              <Button variant="ghost" aria-pressed={!alarmView && mode === "stopwatch"} disabled={mode !== "stopwatch" && running} onClick={() => showTimer("stopwatch")}><Watch />{copy.stopwatch}</Button>
               {quickModes.map((option) => {
                 const Icon = quickIcons[option];
-                return <Button key={option} variant="ghost" aria-pressed={mode === option} disabled={mode !== option && running}
-                  onClick={() => setMode(option)}><Icon />{quickCopy[option]}</Button>;
+                return <Button key={option} variant="ghost" aria-pressed={!alarmView && mode === option} disabled={mode !== option && running}
+                  onClick={() => showTimer(option)}><Icon />{quickCopy[option]}</Button>;
               })}
+              <Button variant="ghost" aria-pressed={alarmView} onClick={() => navigate("alarms")}><Bell />{alarmCopy.title}</Button>
             </nav>
-            {activeLayout && <Button variant="ghost" onClick={() => navigate("studio")}>{activeLayout.name}</Button>}
+            {!alarmView && activeLayout && <Button variant="ghost" onClick={() => navigate("studio")}>{activeLayout.name}</Button>}
           </div>
         </div>
+        )}
 
+        {alarmView && <AlarmsPage alarms={alarms} workouts={library} copy={copy} words={alarmCopy} locale={appearance.language} animation={displayOptions.animation}
+          onSave={saveAlarm}
+          onDelete={(id) => {
+            updatePreferences((current) => ({ alarms: current.alarms.filter((alarm) => alarm.id !== id) }));
+            dismissAlarm(id);
+          }}
+          onToggle={(id, enabled) => {
+            const alarm = currentPreferences.current.alarms.find((entry) => entry.id === id);
+            if (alarm) saveAlarm({ ...alarm, enabled, snoozeAt: undefined });
+          }} />}
+
+        {page === "timer" && <>
         {activeLayout ? (
           <section className="custom-timer" aria-label={timerTitle} data-stage={stage}>
             {timerTop}

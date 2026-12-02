@@ -11,7 +11,7 @@ The Windows app uses Tauri 2, Rust, and a statically exported Next.js frontend.
 ## Remaining release work
 
 - Use `0.x.x` numbering for future development and beta builds. The first public release is `v1.0.0`, followed by `v1.x.x`. Mark any published beta as a GitHub prerelease.
-- Beta `0.1.0` adds one-time and weekly alarms, snooze, linked workouts, and Windows notifications. The Windows installer and portable build are in `release/0.1.0`. Tested minimized delivery and confirmed receipt in Windows Notification Center with a temporary install.
+- Beta `0.2.0` puts Alarms in the Timer mode bar, with a large countdown for the nearest alarm and a live countdown per item. The Windows installer and portable build are in `release/0.2.0`. Alarms keep running independently of the workout clock, and minimized delivery was verified with Windows Notification Center in Beta `0.1.0`.
 - The offline Windows v2.2.0 build adds overall Interval time, saved workout duplication, native JSON export, and rectangular Layout Studio blocks with shared outlines.
 - Verified the v2.2.0 executable, timer and layout behavior, legacy layout loading, browser JSON exports, and native file writing with UTF-8 and failure cleanup. Native Save As button and cancellation still need an interactive check. Keep the v2.1.0 build until that check passes.
 - The local Git remote is `https://github.com/Nuadmaew-Dev/Pace..git`.

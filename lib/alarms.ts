@@ -67,6 +67,13 @@ export function nextAlarmTime(alarm: Alarm, after: number): number | null {
   return null;
 }
 
+export function formatAlarmCountdown(remainingMs: number) {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const days = Math.floor(totalSeconds / 86_400);
+  const parts = [Math.floor(totalSeconds / 3600) % 24, Math.floor(totalSeconds / 60) % 60, totalSeconds % 60];
+  return { days, time: parts.map((part) => String(part).padStart(2, "0")).join(":") };
+}
+
 const en = {
   title: "Alarms", intro: "Schedule a workout reminder for a date or repeat it on selected days.",
   add: "New alarm", edit: "Edit alarm", save: "Save alarm", label: "Alarm name", unnamed: "Workout reminder",
@@ -78,6 +85,7 @@ const en = {
   error: "Couldn’t schedule reminders. Restart Pace to try again.", remove: "Delete alarm?",
   removeNote: "This removes the alarm and any scheduled reminders for it.",
   timerLocked: "Finish or reset your timer before opening a workout.",
+  nextAlarm: "Next alarm", noUpcoming: "No upcoming alarms", days: (days: number) => days === 1 ? "1 day" : `${days} days`,
 };
 export type AlarmCopy = typeof en;
 export const alarmTranslations = {
@@ -93,5 +101,6 @@ export const alarmTranslations = {
     error: "ตั้งการเตือนไม่สำเร็จ ลองปิดและเปิด Pace ใหม่", remove: "ลบการเตือนนี้หรือไม่",
     removeNote: "รายการนี้และการเตือนที่ตั้งไว้จะถูกลบ",
     timerLocked: "จบหรือรีเซ็ตตัวจับเวลาก่อนเปิดโปรแกรมฝึก",
+    nextAlarm: "การเตือนถัดไป", noUpcoming: "ไม่มีการเตือนที่กำลังจะถึง", days: (days: number) => `${days} วัน`,
   },
 };
