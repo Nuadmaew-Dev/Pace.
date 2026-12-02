@@ -1,6 +1,6 @@
 {
   "productName": "Nuadmaew Pace",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "identifier": "com.nuadmaew.pace",
   "build": {
     "beforeBuildCommand": "npm run build",
