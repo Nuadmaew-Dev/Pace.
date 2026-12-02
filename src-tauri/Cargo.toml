@@ -1,13 +1,17 @@
 [package]
-name = "nuadmaew-pace-preview"
-version = "1.9.0-preview.1"
+name = "nuadmaew-pace"
+version = "2.0.0"
 edition = "2021"
+rust-version = "1.92"
 
 [build-dependencies]
 tauri-build = "2"
 
 [dependencies]
+rusty-leveldb = "4"
+tempfile = "3"
 tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-single-instance = "2"
 
 [profile.release]
 strip = true

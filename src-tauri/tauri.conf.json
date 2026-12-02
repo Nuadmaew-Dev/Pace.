@@ -1,14 +1,14 @@
 {
-  "productName": "Nuadmaew Pace Preview",
-  "version": "1.9.0-preview.1",
-  "identifier": "com.nuadmaew.pace.preview",
+  "productName": "Nuadmaew Pace",
+  "version": "2.0.0",
+  "identifier": "com.nuadmaew.pace",
   "build": {
     "frontendDist": "../out"
   },
   "app": {
     "windows": [
       {
-        "title": "Nuadmaew Pace Preview (Tauri)",
+        "title": "Nuadmaew Pace",
         "width": 1280,
         "height": 850,
         "minWidth": 360,

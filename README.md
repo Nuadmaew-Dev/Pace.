@@ -4,7 +4,9 @@
 
 ## เปิดโปรแกรม
 
-แตกไฟล์ ZIP ให้ครบ แล้วเปิด `Nuadmaew Pace.exe` จากโฟลเดอร์ที่แตกไฟล์
+เปิด `Nuadmaew Pace.exe` บน Windows ที่มี WebView2 Runtime
+
+เมื่ออัปเกรดจาก Electron v1.9.0 ให้ปิดรุ่นเก่าก่อน แล้วเปิด v2.0.0 เพื่อคัดลอกค่าตั้ง เสียง Workouts, History และ Layouts เข้าโปรไฟล์ Tauri ครั้งแรก ข้อมูลในโปรไฟล์ Electron ยังคงอยู่
 
 เลือก **อินเทอร์วัล** แล้วเลือกรูปแบบในแผงตั้งค่าการฝึก
 
@@ -46,28 +48,16 @@
 
 ## รันจากซอร์ส
 
-ใช้ Node.js 22 ขึ้นไป
+ใช้ Node.js 22 ขึ้นไป, Rust MSVC เวอร์ชัน 1.92 ขึ้นไป และ C++ Build Tools
 
 ```powershell
 npm ci
-npm run build
 npm start
 ```
 
-`npm run dev` เปิดหน้าเว็บสำหรับพัฒนา UI ส่วน `npm run package:win` สร้างแอป Windows x64 ใน `release/Nuadmaew Pace-win32-x64`
+`npm run dev` เปิดหน้าเว็บสำหรับพัฒนา UI ส่วน `npm run package:win` สร้างไฟล์ Windows x64 ใน `release/<version>/Nuadmaew Pace.exe`
 
-## รุ่นทดลอง Tauri
-
-รุ่นทดลองใช้หน้าปัดและระบบจับเวลาชุดเดียวกับ v1.9.0 บน WebView2 ของ Windows และใช้โปรไฟล์แยกจาก Electron ข้อมูลในรุ่นทดลองเริ่มจากค่าเริ่มต้น
-
-บน Windows ที่มี Rust และ C++ Build Tools รันจากโฟลเดอร์โปรเจกต์
-
-```powershell
-npm run build
-cargo +stable-x86_64-pc-windows-msvc build --locked --release --manifest-path src-tauri/Cargo.toml
-```
-
-เปิด `src-tauri/target/release/nuadmaew-pace-preview.exe` บนเครื่องที่มี WebView2 Runtime
+## ผลวัดรุ่นทดลอง Tauri
 
 ผลทดลองบน Windows 11 ใช้โปรไฟล์ใหม่ หน้าต่าง 1264 × 811 พิกเซล และจับเวลา Interval จากชุดเดียวกัน เปิดสลับกันรุ่นละ 3 ครั้ง วัด 3 ตัวอย่างต่อสถานะต่อครั้ง ค่าด้านล่างคือมัธยฐานของหน่วยความจำรวมทุกโปรเซสของแอป
 

@@ -6,6 +6,7 @@ import {
   Timer, Volume2, VolumeX, Watch, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { AppSettings } from "@/components/app-settings";
 import { CountingClock } from "@/components/counting-clock";
 import { CountingDuration } from "@/components/counting-duration";
@@ -67,6 +68,7 @@ export default function Home() {
   const [mode, setMode] = useState<Mode>("interval");
   const [preferences, setPreferences] = useState(initialPreferences);
   const currentPreferences = useRef(initialPreferences);
+  const [startup, setStartup] = useState<"loading" | "ready" | "migration-error">("loading");
   const { settings, sound, intervalStyle, timeline, appearance, display: displayOptions, cues, library, savedLayouts, activeLayoutId, history, workoutName, quickSettings } = preferences;
   const activeLayout = savedLayouts.find((layout) => layout.id === activeLayoutId && layoutReady(layout.widgets));
   const fullLayout = displayOptions.layout === "full" && !activeLayout;
@@ -124,30 +126,53 @@ export default function Home() {
   const timerHelp = quickMode ? quickCopy.help[quickMode] : !interval ? copy.stopwatchHelp : advanced ? copy.advancedHelp : copy.intervalHelp;
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (saved) {
-        const loaded: Preferences = {
-          settings: normalizeSettings(saved.settings),
-          sound: saved.sound !== false,
-          intervalStyle: saved.intervalStyle === "advanced" ? "advanced" : "short",
-          timeline: normalizeTimeline(saved.timeline),
-          appearance: normalizeAppearance(saved.appearance),
-          display: normalizeDisplay(saved.display),
-          cues: normalizeCues(saved.cues),
-          library: normalizeLibrary(saved.library),
-          savedLayouts: normalizeLayouts(saved.savedLayouts),
-          activeLayoutId: typeof saved.activeLayoutId === "string" ? saved.activeLayoutId : null,
-          history: normalizeHistory(saved.history),
-          workoutName: typeof saved.workoutName === "string" ? saved.workoutName.slice(0, 48) : "",
-          quickSettings: normalizeQuickSettings(saved.quickSettings),
-        };
-        currentPreferences.current = loaded;
-        setPreferences(loaded);
+    let disposed = false;
+    async function loadPreferences() {
+      let raw: string | null;
+      try {
+        raw = localStorage.getItem(storageKey);
+      } catch {
+        if (!disposed) {
+          setStorageFailed(true);
+          setStartup("ready");
+        }
+        return;
       }
-    } catch {
-      // Defaults also cover unreadable preferences.
+
+      const migrate = raw === null && isTauri();
+      try {
+        if (migrate) raw = await invoke<string | null>("read_legacy_preferences");
+        if (disposed) return;
+        const saved = JSON.parse(raw ?? "null");
+        if (migrate && raw !== null && (!saved || typeof saved !== "object" || Array.isArray(saved))) {
+          throw new Error("Invalid legacy preferences");
+        }
+        if (saved) {
+          const loaded: Preferences = {
+            settings: normalizeSettings(saved.settings),
+            sound: saved.sound !== false,
+            intervalStyle: saved.intervalStyle === "advanced" ? "advanced" : "short",
+            timeline: normalizeTimeline(saved.timeline),
+            appearance: normalizeAppearance(saved.appearance),
+            display: normalizeDisplay(saved.display),
+            cues: normalizeCues(saved.cues),
+            library: normalizeLibrary(saved.library),
+            savedLayouts: normalizeLayouts(saved.savedLayouts),
+            activeLayoutId: typeof saved.activeLayoutId === "string" ? saved.activeLayoutId : null,
+            history: normalizeHistory(saved.history),
+            workoutName: typeof saved.workoutName === "string" ? saved.workoutName.slice(0, 48) : "",
+            quickSettings: normalizeQuickSettings(saved.quickSettings),
+          };
+          if (migrate && raw !== null) localStorage.setItem(storageKey, raw);
+          currentPreferences.current = loaded;
+          setPreferences(loaded);
+        }
+        setStartup("ready");
+      } catch {
+        if (!disposed) setStartup(migrate ? "migration-error" : "ready");
+      }
     }
+    void loadPreferences();
     function onFullscreen() {
       setFullscreen(Boolean(document.fullscreenElement));
     }
@@ -172,6 +197,7 @@ export default function Home() {
     window.addEventListener("hashchange", onNavigation);
     window.addEventListener("pagehide", onPageHide);
     return () => {
+      disposed = true;
       document.removeEventListener("fullscreenchange", onFullscreen);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("popstate", onNavigation);
@@ -392,6 +418,7 @@ export default function Home() {
 
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
+      if (startup !== "ready") return;
       if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       if (page !== "timer" && event.code !== "KeyF") return;
@@ -464,6 +491,16 @@ export default function Home() {
         </WorkoutSetupDrawer>}
       </div>
     </div>
+  );
+
+  if (startup !== "ready") return (
+    <main className="workspace">
+      <h1>{productName} v{version}</h1>
+      {startup === "loading" ? <p role="status">Loading settings…</p> : <>
+        <p role="alert">Couldn’t copy data from Electron. Close Nuadmaew Pace v1.9.0, then retry.</p>
+        <Button onClick={() => window.location.reload()}>Retry migration</Button>
+      </>}
+    </main>
   );
 
   return (
