@@ -68,14 +68,19 @@ export function parseWorkoutTemplates(json: string): TemplateWorkout[] {
   });
 }
 
+export function availableWorkoutName(name: string, names: ReadonlySet<string>) {
+  let unique = name;
+  for (let i = 2; names.has(unique.toLowerCase()); i++) {
+    const suffix = ` (${i})`;
+    unique = name.slice(0, 48 - suffix.length).trimEnd() + suffix;
+  }
+  return unique;
+}
+
 export function mergeWorkoutTemplates(entries: SavedWorkout[], templates: TemplateWorkout[]) {
   const names = new Set(entries.map(({ name }) => name.toLowerCase()));
   const added = templates.map(({ name, workout }) => {
-    let unique = name;
-    for (let i = 2; names.has(unique.toLowerCase()); i++) {
-      const suffix = ` (${i})`;
-      unique = name.slice(0, 48 - suffix.length).trimEnd() + suffix;
-    }
+    const unique = availableWorkoutName(name, names);
     names.add(unique.toLowerCase());
     return { id: crypto.randomUUID(), name: unique, workout };
   });

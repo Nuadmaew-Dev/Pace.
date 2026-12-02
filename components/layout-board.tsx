@@ -3,7 +3,7 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { GripVertical, Plus, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { memo, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import type { Copy } from "@/lib/copy";
@@ -18,18 +18,35 @@ type Destination = Cell | "tray" | null;
 
 function cellId({ column, row }: Cell) { return `cell-${column}-${row}`; }
 
-function gridPosition({ column, row }: Cell, size = 1): CSSProperties {
-  return { gridColumn: `${column + 1} / span ${size}`, gridRow: `${row + 1} / span ${size}` };
+function gridPosition({ column, row }: Cell, width = 1, height = 1): CSSProperties {
+  return { gridColumn: `${column + 1} / span ${width}`, gridRow: `${row + 1} / span ${height}` };
 }
 
-function fromCorner(widget: PlacedWidget, corner: Corner, requestedSize: number): PlacedWidget {
-  const size = Math.min(boardSize, Math.max(minWidgetSize(widget.id), requestedSize));
-  const shift = widget.size - size;
-  return { ...widget, size, position: {
-    column: widget.position.column + (corner.endsWith("w") ? shift : 0),
-    row: widget.position.row + (corner.startsWith("n") ? shift : 0),
+function fromCorner(widget: PlacedWidget, corner: Corner, horizontal: number, vertical: number): PlacedWidget {
+  const min = minWidgetSize(widget.id);
+  const width = Math.min(boardSize, Math.max(min, widget.width + horizontal));
+  const height = Math.min(boardSize, Math.max(min, widget.height + vertical));
+  return { ...widget, width, height, position: {
+    column: widget.position.column + (corner.endsWith("w") ? widget.width - width : 0),
+    row: widget.position.row + (corner.startsWith("n") ? widget.height - height : 0),
   } };
 }
+
+const GridOutline = memo(function GridOutline({ widgets }: { widgets: PlacedWidget[] }) {
+  const occupied = (column: number, row: number) => widgets.some((widget) => containsCell(widget, { column, row }));
+  const edges: string[] = [];
+  for (const { column: x, row: y } of boardCells) {
+    if (!occupied(x, y)) continue;
+    if (!occupied(x, y - 1)) edges.push(`M${x} ${y}h1`);
+    if (!occupied(x, y + 1)) edges.push(`M${x} ${y + 1}h1`);
+    if (!occupied(x - 1, y)) edges.push(`M${x} ${y}v1`);
+    if (!occupied(x + 1, y)) edges.push(`M${x + 1} ${y}v1`);
+  }
+  return <svg className="grid-outline" viewBox={`0 0 ${boardSize} ${boardSize}`} aria-hidden="true">
+    <path d={edges.join(" ")} vectorEffect="non-scaling-stroke" />
+  </svg>;
+}, (previous, next) => previous.widgets.length === next.widgets.length
+  && previous.widgets.every((widget, index) => widget === next.widgets[index]));
 
 function DropCell({ position }: { position: Cell }) {
   const { setNodeRef } = useDroppable({ id: cellId(position), data: { position } });
@@ -59,7 +76,7 @@ function ModuleTray({ widgets, words, onPlace }: { widgets: LayoutWidget[]; word
         const position = firstAvailableCell(widgets, widget);
         return <li key={widget.id} data-module={widget.id}>
           <ModuleGrip widget={widget} label={words.dragBlock(name)}><strong>{name}</strong></ModuleGrip>
-          <small>{widget.size}×{widget.size}</small>
+          <small>{widget.width}×{widget.height}</small>
           <Button variant="ghost" size="icon" disabled={!position} aria-label={words.addModule(name)}
             onClick={() => { if (position) onPlace(widget, position); }}><Plus /></Button>
         </li>;
@@ -71,12 +88,14 @@ function ModuleTray({ widgets, words, onPlace }: { widgets: LayoutWidget[]; word
 export function CustomTimerGrid({ widgets, content, stage }: {
   widgets: LayoutWidget[]; content: Partial<Record<WidgetId, ReactNode>>; stage: string;
 }) {
+  const placed = widgets.filter(isPlaced).filter((widget) => content[widget.id] != null);
   return (
     <div className="custom-grid custom-timer-grid" data-stage={stage} style={boardStyle}>
-      {widgets.filter(isPlaced).filter((widget) => content[widget.id] != null).map((widget) => (
+      {placed.map((widget) => (
         <section key={widget.id} className="custom-tile" data-widget={widget.id}
-          style={gridPosition(widget.position, widget.size)}>{content[widget.id]}</section>
+          style={gridPosition(widget.position, widget.width, widget.height)}>{content[widget.id]}</section>
       ))}
+      <GridOutline widgets={placed} />
     </div>
   );
 }
@@ -142,8 +161,7 @@ export function LayoutBoard({ widgets, copy, words, content, onChange }: {
     if (!session || event.pointerId !== session.pointer) return;
     const horizontal = (event.clientX - session.x) * (session.corner.endsWith("w") ? -1 : 1);
     const vertical = (event.clientY - session.y) * (session.corner.startsWith("n") ? -1 : 1);
-    const delta = Math.abs(horizontal) >= Math.abs(vertical) ? horizontal : vertical;
-    session.draft = fromCorner(session.original, session.corner, session.original.size + Math.round(delta / session.step));
+    session.draft = fromCorner(session.original, session.corner, Math.round(horizontal / session.step), Math.round(vertical / session.step));
     setResized(session.draft);
   }
 
@@ -161,6 +179,7 @@ export function LayoutBoard({ widgets, copy, words, content, onChange }: {
   const active = widgets.find((widget) => widget.id === dragged);
   const preview = resized ?? (active && destination && destination !== "tray" ? { ...active, position: destination } : undefined);
   const valid = preview ? canPlace(widgets, preview) : false;
+  const placed = widgets.filter(isPlaced).map((widget) => valid && resized?.id === widget.id ? resized : widget);
   const destinationOf = (over: { id: unknown; data: { current?: { position?: Cell } } } | null): Destination =>
     keyboardCell.current ?? (over?.id === "tray" ? "tray" : over?.data.current?.position ?? null);
 
@@ -192,32 +211,31 @@ export function LayoutBoard({ widgets, copy, words, content, onChange }: {
       <div className="layout-editor">
         <div className="custom-grid studio-grid" ref={board} role="region" aria-label={words.board} data-layout-board style={boardStyle}>
           {boardCells.map((position) => <DropCell key={cellId(position)} position={position} />)}
-          {widgets.filter(isPlaced).map((original) => {
-            const widget = valid && resized?.id === original.id ? resized : original;
+          {placed.map((widget) => {
             const name = words.widgets[widget.id];
             return (
-              <section key={widget.id} className="custom-tile studio-tile" data-widget={widget.id} data-size={widget.size}
+              <section key={widget.id} className="custom-tile studio-tile" data-widget={widget.id}
                 data-dragging={dragged === widget.id || undefined} data-resizing={resized?.id === widget.id || undefined}
-                style={gridPosition(widget.position, widget.size)} aria-label={name}>
+                style={gridPosition(widget.position, widget.width, widget.height)} aria-label={name}>
                 <div className="studio-tile-head">
                   <ModuleGrip widget={widget} label={words.dragBlock(name)}><strong>{name}</strong></ModuleGrip>
                   <Button size="icon" variant="ghost" aria-label={words.returnModule(name)} title={words.returnModule(name)}
-                    onClick={() => replace({ ...original, position: null })}><X /></Button>
+                  onClick={() => replace({ ...widget, position: null })}><X /></Button>
                 </div>
                 <div className="studio-sample">{content[widget.id]}</div>
-                <small className="module-size">{widget.size}×{widget.size}</small>
+                <small className="module-size">{widget.width}×{widget.height}</small>
                 {corners.map((corner) => (
                   <Button key={corner} variant="ghost" size="icon" className="layout-resize-handle" data-corner={corner}
                     aria-label={words.resizeCorner(name, words.corners[corner])} disabled={Boolean(dragged)}
-                    onPointerDown={(event) => startResize(event, original, corner)} onPointerMove={moveResize}
+                    onPointerDown={(event) => startResize(event, widget, corner)} onPointerMove={moveResize}
                     onPointerUp={(event) => endResize(event, false)} onPointerCancel={(event) => endResize(event, true)}
                     onLostPointerCapture={(event) => endResize(event, true)}
                     onKeyDown={(event) => {
-                      const delta = event.code === "ArrowRight" || event.code === "ArrowDown" ? 1 :
-                        event.code === "ArrowLeft" || event.code === "ArrowUp" ? -1 : 0;
-                      if (!delta) return;
+                      const horizontal = event.code === "ArrowRight" ? 1 : event.code === "ArrowLeft" ? -1 : 0;
+                      const vertical = event.code === "ArrowDown" ? 1 : event.code === "ArrowUp" ? -1 : 0;
+                      if (!horizontal && !vertical) return;
                       event.preventDefault();
-                      const next = fromCorner(original, corner, original.size + delta);
+                      const next = fromCorner(widget, corner, horizontal, vertical);
                       if (canPlace(widgets, next)) replace(next);
                       else setMessage(words.invalidPlacement);
                     }} />
@@ -225,6 +243,7 @@ export function LayoutBoard({ widgets, copy, words, content, onChange }: {
               </section>
             );
           })}
+          <GridOutline widgets={placed} />
           {preview && boardCells.filter((position) => containsCell(preview, position)).map((position) => (
             <span key={cellId(position)} className="layout-drop-highlight" data-drop={valid ? "valid" : "invalid"}
               style={gridPosition(position)} aria-hidden="true" />
@@ -235,7 +254,7 @@ export function LayoutBoard({ widgets, copy, words, content, onChange }: {
       <p className="layout-feedback" role="status">{message}</p>
       {typeof document !== "undefined" && createPortal(
         <DragOverlay dropAnimation={reduced ? null : undefined} zIndex={100} style={{ pointerEvents: "none" }}>
-          {active && <div className="layout-drag-overlay" aria-hidden="true"><GripVertical size={16} />{words.widgets[active.id]} · {active.size}×{active.size}</div>}
+          {active && <div className="layout-drag-overlay" aria-hidden="true"><GripVertical size={16} />{words.widgets[active.id]} · {active.width}×{active.height}</div>}
         </DragOverlay>, document.body)}
     </DndContext>
   );

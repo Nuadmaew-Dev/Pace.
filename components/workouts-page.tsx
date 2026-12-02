@@ -1,4 +1,4 @@
-import { Bookmark, Plus, Search } from "lucide-react";
+import { Bookmark, CopyPlus, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { WorkoutLibrary } from "@/components/workout-library";
 import { WorkoutSetup } from "@/components/workout-setup";
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import type { Copy } from "@/lib/copy";
 import type { PagesCopy } from "@/lib/pages-copy";
 import { formatTime, makePlan, makeTimelinePlan } from "@/lib/timing";
-import { defaultWorkout, type SavedWorkout, type TemplateWorkout, type Workout } from "@/lib/workout-library";
+import { availableWorkoutName, defaultWorkout, type SavedWorkout, type TemplateWorkout } from "@/lib/workout-library";
 
 const emptyDraft = { name: "", workout: defaultWorkout };
 
@@ -25,6 +25,13 @@ export function WorkoutsPage({ entries, copy, words, locked, canSaveCurrent, onS
   const matches = entries.filter((entry) => entry.name.toLowerCase().includes(query.trim().toLowerCase()));
   const nameTaken = entries.some((entry) => entry.id !== draft.id && entry.name.toLowerCase() === name.toLowerCase());
   const plan = useMemo(() => workout.intervalStyle === "advanced" ? makeTimelinePlan(workout.timeline) : makePlan(workout.settings), [workout]);
+
+  function duplicate(entry: SavedWorkout) {
+    const names = new Set(entries.map(({ name }) => name.toLowerCase()));
+    const copy = { id: crypto.randomUUID(), name: availableWorkoutName(entry.name, names), workout: structuredClone(entry.workout) };
+    onSave(copy);
+    setDraft(copy);
+  }
 
   return (
     <>
@@ -43,9 +50,13 @@ export function WorkoutsPage({ entries, copy, words, locked, canSaveCurrent, onS
           {!matches.length && <p className="feature-empty">{query.trim() ? words.noMatches : copy.noWorkouts}</p>}
           <ul className="feature-list">
             {matches.map((entry) => (
-              <li key={entry.id}><Button className="feature-choice" variant="ghost" aria-pressed={draft.id === entry.id} onClick={() => setDraft(entry)}>
-                <Bookmark /><span><strong>{entry.name}</strong><small>{copy[entry.workout.intervalStyle]}</small></span>
-              </Button></li>
+              <li className="workout-row" key={entry.id}>
+                <Button className="feature-choice" variant="ghost" aria-pressed={draft.id === entry.id} onClick={() => setDraft(entry)}>
+                  <Bookmark /><span><strong>{entry.name}</strong><small>{copy[entry.workout.intervalStyle]}</small></span>
+                </Button>
+                <Button variant="ghost" size="icon" title={words.duplicateSavedWorkout(entry.name)}
+                  aria-label={words.duplicateSavedWorkout(entry.name)} onClick={() => duplicate(entry)}><CopyPlus /></Button>
+              </li>
             ))}
           </ul>
         </section>

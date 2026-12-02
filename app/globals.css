@@ -219,6 +219,8 @@ button:not(:disabled) { cursor: pointer; }
 .status > span { height: 7px; width: 7px; border-radius: 50%; background: var(--phase-color); box-shadow: 0 0 9px var(--phase-color); }
 
 .timer-readout { margin: auto 0; padding-block: 25px; text-align: center; }
+.overall-time { margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.overall-time strong { color: var(--ink); }
 .phase-pill {
   display: inline-flex;
   align-items: center;
@@ -501,6 +503,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .feature-choice { justify-content: start; width: 100%; min-width: 0; height: auto; padding: 8px; text-align: start; }
 .feature-choice > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .feature-choice[aria-pressed="true"] { background: var(--highlight); color: var(--accent-ink); }
+.workout-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: center; }
 .feature-choice small, .history-row small, .history-row time { display: block; font-size: 11px; color: var(--muted); }
 .feature-empty, .feature-notice { margin-block: 10px; color: var(--muted); font-size: 13px; }
 .feature-panel-heading { display: grid; gap: 9px; padding: 16px 19px; }
@@ -536,9 +539,11 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
   display: grid; position: relative; width: 100%; aspect-ratio: 1; isolation: isolate;
   grid-template: repeat(var(--board-size), minmax(0, 1fr)) / repeat(var(--board-size), minmax(0, 1fr));
 }
-.custom-tile { min-width: 0; min-height: 0; position: relative; margin: 3px; overflow: hidden;
+.custom-tile { min-width: 0; min-height: 0; position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 7px;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--field); overflow-wrap: anywhere; }
+  background: var(--field); overflow-wrap: anywhere; }
+.grid-outline { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.grid-outline path { fill: none; stroke: var(--line); stroke-width: 1px; stroke-linecap: square; }
 .custom-grid[data-stage] { --phase-color: var(--accent-ink); --phase-glow: var(--timer-glow); }
 .custom-grid[data-stage="work"] { --phase-color: var(--work-tone); }
 .custom-grid[data-stage="rest"], .custom-grid[data-stage="complete"] { --phase-color: var(--rest-tone); }
@@ -546,6 +551,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .custom-timer .timer-top { margin-bottom: 10px; --phase-color: var(--accent-ink); }
 .custom-timer-grid { width: min(100%, clamp(360px, calc(100dvh - 156px), 800px)); margin-inline: auto; }
 .custom-timer-grid .custom-tile { container-type: inline-size; }
+.custom-timer-grid [data-widget="controls"] { container-type: size; }
 .custom-timer-grid .timer-readout { width: 100%; padding-block: 8px; }
 .custom-timer-grid .digits { --base-digit-size: clamp(32px, 14vw, 180px); font-size: min(calc(var(--base-digit-size) * var(--digit-scale, 1)), var(--fit-digits)); }
 .custom-timer-grid .timer-actions { margin-top: 0; width: 100%; }
@@ -561,6 +567,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .layout-drop-highlight { position: relative; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--rest-tone) 25%, transparent); }
 .layout-drop-highlight[data-drop="invalid"] { background: color-mix(in srgb, var(--danger) 36%, transparent); }
 .studio-tile { z-index: 1; align-items: stretch; text-align: center; padding: 3px; container-type: inline-size; }
+.studio-tile { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent); }
 .studio-tile[data-resizing] { outline: 1px solid var(--accent-ink); }
 .studio-tile[data-dragging] { opacity: .35; }
 .studio-tile-head { position: absolute; top: 3px; left: 3px; right: 3px;
@@ -602,9 +609,16 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .sample-progress { display: block; width: 100%; height: 5px; border-radius: 10px; background: var(--line); }
 .sample-progress > span { display: block; width: 45%; height: 100%; background: var(--accent-ink); border-radius: inherit; }
 
-@container (max-width: 255px) {
+@container (max-width: 330px) {
   .custom-tile .timer-actions { grid-template-columns: minmax(0, 1fr); }
   .custom-tile .timer-actions button { min-width: 0; height: 32px; padding-inline: 4px; font-size: 11px; gap: 4px; }
+}
+
+@container (max-height: 105px) {
+  .custom-tile .timer-actions { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 3px; }
+  .custom-tile .timer-actions[data-two-actions] { grid-template-columns: none; }
+  .custom-tile .timer-actions button { height: 28px; padding-inline: 4px; gap: 0; }
+  .custom-tile .timer-actions button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 @container (max-width: 106px) {

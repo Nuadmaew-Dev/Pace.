@@ -484,6 +484,9 @@ export default function Home() {
   );
   const progressBar = (interval || quick) && displayOptions.progress ? <Progress className="phase-track" aria-label={copy.progress} value={progress * 100} /> : null;
   const clockReadout = <CountingClock key={mode} time={display} countsDown={countsDown} fraction={fraction} prefix={quick?.overtime ? "+" : ""} animation={displayOptions.animation} />;
+  const overallReadout = interval && plan && (
+    <p className="overall-time">{copy.overallRemaining} <strong>{formatTime(Math.ceil(Math.max(0, total - elapsed) / 1000) * 1000)}</strong> / {formatTime(total)}</p>
+  );
   const nextLabel = complete || !canStart ? "—" : nextPhase ? `${nextPhase.title || copy.phase[nextPhase.kind]} · ${formatTime(nextPhase.end - nextPhase.start)}` : copy.workoutEnds;
   const totalLabel = canStart ? <CountingDuration milliseconds={total} /> : "—";
   const timerTop = (
@@ -582,7 +585,7 @@ export default function Home() {
           <section className="custom-timer" aria-label={timerTitle} data-stage={stage}>
             {timerTop}
             <CustomTimerGrid widgets={activeLayout.widgets} stage={stage} content={{
-              clock: <div className="timer-readout">{clockReadout}{quickCounter}</div>,
+              clock: <div className="timer-readout">{clockReadout}{overallReadout}{quickCounter}</div>,
               stage: interval ? <>{stageReadout}{counters}</> : null,
               controls,
               progress: progressBar ? <><span className="widget-caption">{copy.progress}</span>{progressBar}</> : null,
@@ -597,6 +600,7 @@ export default function Home() {
             <div className="timer-readout">
               {stageReadout}
               {clockReadout}
+              {overallReadout}
               {counters}
               {quickCounter}
             </div>

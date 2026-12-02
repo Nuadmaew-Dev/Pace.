@@ -11,7 +11,7 @@ export type Copy = {
   start: string; pause: string; resume: string; restart: string; skip: string; lap: string; lapTimes: string;
   noLaps: string; sound: string; mute: string; unmute: string; fullscreen: string; exitFullscreen: string;
   progress: string; setupTime: string; closeSetup: string; intervalStyle: string; short: string; advanced: string; unlockSetup: string; presets: string;
-  summary: string; total: string; next: string; workoutEnds: string; shortcuts: string; startPause: string;
+  summary: string; total: string; overallRemaining: string; next: string; workoutEnds: string; shortcuts: string; startPause: string;
   timeline: string; timelineHelp: string; addStage: string; moveUp: string; moveDown: string; removeStage: string;
   decrease: (name: string) => string; increase: (name: string) => string;
   stageName: (n: number | string) => string; stageType: (n: number | string) => string; stageTime: (n: number | string) => string;
@@ -37,7 +37,7 @@ export type Copy = {
     installing: string; timerActive: string; restartNote: string;
   };
   importJson: string; exportJson: string; exportWorkout: (name: string) => string;
-  importedWorkouts: (count: number) => string; invalidTemplate: string; templateTooLarge: string; exportFailed: string;
+  importedWorkouts: (count: number) => string; invalidTemplate: string; templateTooLarge: string; exportTooLarge: string; exportFailed: string; exportSaved: string;
   dragStage: (n: number | string) => string; dragGroup: (n: number | string) => string; sortInstructions: string;
 };
 
@@ -57,7 +57,7 @@ export const translations: Record<Language, Copy> = {
     lapTimes: "Lap times", noLaps: "Press Lap while the timer is running.", sound: "Sound", mute: "Mute", unmute: "Unmute",
     fullscreen: "Full screen", exitFullscreen: "Exit full screen", progress: "Stage progress",
     setupTime: "Setup time", closeSetup: "Close time setup", intervalStyle: "Interval style", short: "Short", advanced: "Advanced", unlockSetup: "Reset the timer to edit your workout.",
-    presets: "Presets", summary: "Workout summary", total: "Total time", next: "Next stage", workoutEnds: "Workout ends",
+    presets: "Presets", summary: "Workout summary", total: "Total time", overallRemaining: "Overall remaining", next: "Next stage", workoutEnds: "Workout ends",
     shortcuts: "Keyboard shortcuts", startPause: "Start / pause",
     timeline: "Workout timeline", timelineHelp: "Set minutes and seconds separately. Each stage needs at least 1 second.",
     addStage: "Add stage", moveUp: "Move up", moveDown: "Move down", removeStage: "Remove stage",
@@ -95,7 +95,8 @@ export const translations: Record<Language, Copy> = {
     importJson: "Import JSON", exportJson: "Export all as JSON", exportWorkout: (name) => `Export ${name}`,
     importedWorkouts: (count) => `Imported ${count} ${count === 1 ? "workout" : "workouts"}.`,
     invalidTemplate: "This file is not a supported workout template.", templateTooLarge: "Workout template files must be under 2 MB.",
-    exportFailed: "This template is too large to export. Export workouts individually.",
+    exportTooLarge: "This template is too large to export. Export workouts individually.",
+    exportFailed: "Could not save the export. Try saving to another folder.", exportSaved: "Workout export saved.",
     dragStage: (n) => `Drag stage ${n} to reorder`, dragGroup: (n) => `Drag group ${n} to reorder`,
     sortInstructions: "Press Space to pick up the item. Use the arrow keys to move it, Space to drop it, or Escape to cancel.",
   },
@@ -114,7 +115,7 @@ export const translations: Record<Language, Copy> = {
     lapTimes: "เวลาต่อรอบ", noLaps: "กด “บันทึกรอบ” ระหว่างจับเวลา", sound: "เสียงเตือน", mute: "ปิดเสียงเตือน", unmute: "เปิดเสียงเตือน",
     fullscreen: "เต็มจอ", exitFullscreen: "ออกจากเต็มจอ", progress: "ความคืบหน้าของช่วง",
     setupTime: "ตั้งเวลา", closeSetup: "ปิดแผงตั้งเวลา", intervalStyle: "รูปแบบอินเทอร์วัล", short: "แบบสั้น", advanced: "ขั้นสูง", unlockSetup: "รีเซ็ตเวลาเพื่อเปลี่ยนการตั้งค่า",
-    presets: "โปรแกรมสำเร็จรูป", summary: "สรุปโปรแกรม", total: "เวลารวม", next: "ช่วงถัดไป", workoutEnds: "จบการฝึก",
+    presets: "โปรแกรมสำเร็จรูป", summary: "สรุปโปรแกรม", total: "เวลารวม", overallRemaining: "เวลารวมที่เหลือ", next: "ช่วงถัดไป", workoutEnds: "จบการฝึก",
     shortcuts: "ปุ่มลัด", startPause: "เริ่ม / หยุด",
     timeline: "ไทม์ไลน์การฝึก", timelineHelp: "ตั้งนาทีและวินาทีแยกกัน แต่ละช่วงอย่างน้อย 1 วินาที",
     addStage: "เพิ่มช่วง", moveUp: "เลื่อนขึ้น", moveDown: "เลื่อนลง", removeStage: "ลบช่วง",
@@ -151,7 +152,8 @@ export const translations: Record<Language, Copy> = {
     },
     importJson: "นำเข้า JSON", exportJson: "ส่งออกทั้งหมดเป็น JSON", exportWorkout: (name) => `ส่งออก ${name}`,
     importedWorkouts: (count) => `นำเข้าแล้ว ${count} โปรแกรม`, invalidTemplate: "ไฟล์นี้ไม่ใช่เทมเพลตโปรแกรมฝึกที่รองรับ",
-    templateTooLarge: "ไฟล์เทมเพลตต้องมีขนาดไม่เกิน 2 MB", exportFailed: "เทมเพลตมีขนาดใหญ่เกินไป ลองส่งออกทีละโปรแกรม",
+    templateTooLarge: "ไฟล์เทมเพลตต้องมีขนาดไม่เกิน 2 MB", exportTooLarge: "เทมเพลตมีขนาดใหญ่เกินไป ลองส่งออกทีละโปรแกรม",
+    exportFailed: "บันทึกไฟล์ส่งออกไม่ได้ ลองเลือกโฟลเดอร์อื่น", exportSaved: "บันทึกไฟล์โปรแกรมฝึกแล้ว",
     dragStage: (n) => `ลากเพื่อจัดลำดับช่วงที่ ${n}`, dragGroup: (n) => `ลากเพื่อจัดลำดับกลุ่มที่ ${n}`,
     sortInstructions: "กด Space เพื่อหยิบรายการ ใช้ปุ่มลูกศรย้ายตำแหน่ง กด Space เพื่อวาง หรือ Escape เพื่อยกเลิก",
   },

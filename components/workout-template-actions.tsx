@@ -1,3 +1,4 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Download, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ export function WorkoutTemplateActions({ entries, selected, copy, onImport }: {
   entries: SavedWorkout[]; selected?: SavedWorkout; copy: Copy; onImport: (entries: TemplateWorkout[]) => void;
 }) {
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; error: boolean }>();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -29,18 +31,34 @@ export function WorkoutTemplateActions({ entries, selected, copy, onImport }: {
     }
   }
 
-  function download(templates: SavedWorkout[], filename: string) {
-    const blob = new Blob([exportWorkoutTemplates(templates)], { type: "application/json" });
+  async function download(templates: SavedWorkout[], all: boolean) {
+    const json = exportWorkoutTemplates(templates);
+    const blob = new Blob([json], { type: "application/json" });
     if (blob.size > maxTemplateBytes) {
-      setFeedback({ message: copy.exportFailed, error: true });
+      setFeedback({ message: copy.exportTooLarge, error: true });
       return;
     }
     setFeedback(undefined);
+    if (isTauri()) {
+      setExporting(true);
+      try {
+        if (await invoke<boolean>("save_workout_export", { json, all })) {
+          setFeedback({ message: copy.exportSaved, error: false });
+        }
+      } catch {
+        setFeedback({ message: copy.exportFailed, error: true });
+      } finally {
+        setExporting(false);
+      }
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = filename;
+    link.download = all ? "nuadmaew-pace-workouts.json" : "nuadmaew-pace-workout.json";
+    document.body.append(link);
     link.click();
+    link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -53,11 +71,11 @@ export function WorkoutTemplateActions({ entries, selected, copy, onImport }: {
             event.target.value = "";
             if (file && !importing) void importFile(file);
           }} />
-        <Button variant="outline" disabled={importing} onClick={() => fileInput.current?.click()}><Upload />{copy.importJson}</Button>
-        <Button variant="outline" disabled={!entries.length || importing}
-          onClick={() => download(entries, "nuadmaew-pace-workouts.json")}><Download />{copy.exportJson}</Button>
-        {selected && <Button className="selected-export" variant="outline" disabled={importing} title={copy.exportWorkout(selected.name)}
-          onClick={() => download([selected], "nuadmaew-pace-workout.json")}><Download /><span>{copy.exportWorkout(selected.name)}</span></Button>}
+        <Button variant="outline" disabled={importing || exporting} onClick={() => fileInput.current?.click()}><Upload />{copy.importJson}</Button>
+        <Button variant="outline" disabled={!entries.length || importing || exporting}
+          onClick={() => void download(entries, true)}><Download />{copy.exportJson}</Button>
+        {selected && <Button className="selected-export" variant="outline" disabled={importing || exporting} title={copy.exportWorkout(selected.name)}
+          onClick={() => void download([selected], false)}><Download /><span>{copy.exportWorkout(selected.name)}</span></Button>}
       </div>
       {feedback && <p className={feedback.error ? "library-error" : undefined} role={feedback.error ? "alert" : "status"}>{feedback.message}</p>}
     </div>

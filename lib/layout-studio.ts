@@ -4,7 +4,7 @@ export const boardSize = 8;
 export const widgetIds = ["clock", "stage", "controls", "progress", "next", "total"] as const;
 export type WidgetId = typeof widgetIds[number];
 export type Cell = { column: number; row: number };
-export type LayoutWidget = { id: WidgetId; size: number; position: Cell | null };
+export type LayoutWidget = { id: WidgetId; width: number; height: number; position: Cell | null };
 export type PlacedWidget = LayoutWidget & { position: Cell };
 export type SavedLayout = { id: string; name: string; widgets: LayoutWidget[] };
 
@@ -22,18 +22,19 @@ export function isPlaced(widget: LayoutWidget): widget is PlacedWidget {
 
 export function containsCell(widget: PlacedWidget, cell: Cell) {
   const { column, row } = widget.position;
-  return cell.column >= column && cell.column < column + widget.size && cell.row >= row && cell.row < row + widget.size;
+  return cell.column >= column && cell.column < column + widget.width && cell.row >= row && cell.row < row + widget.height;
 }
 
-export function canPlace(widgets: LayoutWidget[], { id, size, position }: PlacedWidget) {
+export function canPlace(widgets: LayoutWidget[], { id, width, height, position }: PlacedWidget) {
   const { column, row } = position;
-  if (!Number.isInteger(column) || !Number.isInteger(row) || !Number.isInteger(size) ||
-    column < 0 || row < 0 || size < minWidgetSize(id) || column + size > boardSize || row + size > boardSize) return false;
+  const min = minWidgetSize(id);
+  if (![column, row, width, height].every(Number.isInteger) ||
+    column < 0 || row < 0 || width < min || height < min || column + width > boardSize || row + height > boardSize) return false;
   return !widgets.some((widget) => {
     if (!widget.position || widget.id === id) return false;
     const other = widget.position;
-    return column < other.column + widget.size && column + size > other.column &&
-      row < other.row + widget.size && row + size > other.row;
+    return column < other.column + widget.width && column + width > other.column &&
+      row < other.row + widget.height && row + height > other.row;
   });
 }
 
@@ -52,7 +53,7 @@ export function baseWidgets(layout: Display["layout"]): LayoutWidget[] {
     compact: [["clock", 4, 0, 0], ["stage", 2, 0, 4], ["next", 2, 2, 4], ["controls", 3, 4, 0], ["progress", 2, 4, 4], ["total", 2]],
   };
   return arrange[layout].map(([id, size, column, row]) => ({
-    id, size, position: column === undefined || row === undefined ? null : { column, row },
+    id, width: size, height: size, position: column === undefined || row === undefined ? null : { column, row },
   }));
 }
 
@@ -64,31 +65,32 @@ function normalizeWidgets(value: OldWidget[]): LayoutWidget[] {
     if (widget && widgetIds.includes(widget.id) && !entries.has(widget.id)) entries.set(widget.id, widget);
   }
 
-  // Older layouts specified ordered rectangles. Place the required blocks first so
-  // the timer stays usable, then fit the other blocks in their original order.
+  // Place required blocks first for older layouts that had order but no grid coordinates.
   const widgets: LayoutWidget[] = [];
   const oldOrder = [...entries.keys()];
-  const order = oldOrder.some((id) => entries.get(id)?.size === undefined)
+  const order = oldOrder.some((id) => entries.get(id)?.position === undefined)
     ? [...new Set<WidgetId>(["clock", "controls", ...oldOrder, ...widgetIds])]
     : [...new Set([...oldOrder, ...widgetIds])];
   for (const id of order) {
     const raw = entries.get(id);
     const min = minWidgetSize(id);
-    const rawSize = raw?.size ?? Math.max(Number(raw?.width ?? min), Number(raw?.height ?? min));
-    const size = Number.isInteger(rawSize) ? Math.min(boardSize, Math.max(min, rawSize)) : min;
-    const widget: LayoutWidget = { id, size, position: null };
-    if (!raw || raw.position === null || (raw.size === undefined && raw.visible === false && min === 1)) {
+    const dimension = (value: number | undefined) =>
+      typeof value === "number" && Number.isInteger(value) ? Math.min(boardSize, Math.max(min, value)) : min;
+    const width = dimension(raw?.width ?? raw?.size);
+    const height = dimension(raw?.height ?? raw?.size);
+    const widget: LayoutWidget = { id, width, height, position: null };
+    if (!raw || raw.position === null || (raw.position === undefined && raw.visible === false && min === 1)) {
       widgets.push(widget);
       continue;
     }
     if (raw.position && canPlace(widgets, { ...widget, position: raw.position })) {
       widget.position = raw.position;
     } else {
-      for (let candidate = size; candidate >= min; candidate--) {
-        const position = firstAvailableCell(widgets, { ...widget, size: candidate });
+      for (let shrink = 0; shrink <= Math.max(width, height) - min; shrink++) {
+        const candidate = { ...widget, width: Math.max(min, width - shrink), height: Math.max(min, height - shrink) };
+        const position = firstAvailableCell(widgets, candidate);
         if (position) {
-          widget.size = candidate;
-          widget.position = position;
+          Object.assign(widget, candidate, { position });
           break;
         }
       }
