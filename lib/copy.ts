@@ -31,6 +31,11 @@ export type Copy = {
   custom: string; wave: string; sine: string; triangle: string; square: string;
   customCue: { frequency: string; duration: string; repeats: string };
   storageFailed: string;
+  updates: {
+    tab: string; currentVersion: string; check: string; install: string; loading: string; checking: string;
+    current: string; available: (version: string) => string; unconfigured: string; error: string; installError: string;
+    installing: string; timerActive: string; restartNote: string;
+  };
   importJson: string; exportJson: string; exportWorkout: (name: string) => string;
   importedWorkouts: (count: number) => string; invalidTemplate: string; templateTooLarge: string; exportFailed: string;
   dragStage: (n: number | string) => string; dragGroup: (n: number | string) => string; sortInstructions: string;
@@ -78,6 +83,15 @@ export const translations: Record<Language, Copy> = {
     custom: "Custom", wave: "Waveform", sine: "Sine", triangle: "Triangle", square: "Square",
     customCue: { frequency: "Pitch", duration: "Beep length", repeats: "Beeps" },
     storageFailed: "Nuadmaew Pace could not save your changes on this device. Keep the app open to retain them for this session.",
+    updates: {
+      tab: "Updates", currentVersion: "Installed version", check: "Check for updates", install: "Download and install",
+      loading: "Checking update settings…", checking: "Looking for a newer release…", current: "You’re up to date.",
+      available: (version) => `Version ${version} is available.`,
+      unconfigured: "Updates are available in builds published through GitHub Releases.",
+      error: "Couldn’t check for updates. Try again in a moment.", installError: "The update couldn’t be verified or installed. Try again.",
+      installing: "Downloading and installing…", timerActive: "Finish or reset your active timer before installing.",
+      restartNote: "The app will restart after installation.",
+    },
     importJson: "Import JSON", exportJson: "Export all as JSON", exportWorkout: (name) => `Export ${name}`,
     importedWorkouts: (count) => `Imported ${count} ${count === 1 ? "workout" : "workouts"}.`,
     invalidTemplate: "This file is not a supported workout template.", templateTooLarge: "Workout template files must be under 2 MB.",
@@ -126,6 +140,15 @@ export const translations: Record<Language, Copy> = {
     custom: "ปรับเอง", wave: "รูปคลื่น", sine: "ไซน์", triangle: "สามเหลี่ยม", square: "สี่เหลี่ยม",
     customCue: { frequency: "เสียงสูง–ต่ำ", duration: "ความยาวต่อครั้ง", repeats: "จำนวนเสียงเตือน" },
     storageFailed: "Nuadmaew Pace บันทึกการเปลี่ยนแปลงลงเครื่องไม่ได้ เปิดแอปไว้เพื่อใช้ค่าที่ตั้งไว้ในครั้งนี้",
+    updates: {
+      tab: "อัปเดต", currentVersion: "เวอร์ชันที่ติดตั้ง", check: "ตรวจสอบอัปเดต", install: "ดาวน์โหลดและติดตั้ง",
+      loading: "กำลังอ่านการตั้งค่าอัปเดต…", checking: "กำลังค้นหาเวอร์ชันใหม่…", current: "คุณใช้เวอร์ชันล่าสุดแล้ว",
+      available: (version) => `เวอร์ชัน ${version} พร้อมให้อัปเดต`,
+      unconfigured: "ระบบอัปเดตใช้ได้ในรุ่นที่เผยแพร่ผ่าน GitHub Releases",
+      error: "ตรวจสอบอัปเดตไม่สำเร็จ ลองอีกครั้งในภายหลัง", installError: "ตรวจสอบหรือติดตั้งอัปเดตไม่สำเร็จ ลองอีกครั้ง",
+      installing: "กำลังดาวน์โหลดและติดตั้ง…", timerActive: "จบการจับเวลาหรือรีเซ็ตตัวจับเวลาก่อนติดตั้ง",
+      restartNote: "แอปจะเปิดใหม่หลังติดตั้ง",
+    },
     importJson: "นำเข้า JSON", exportJson: "ส่งออกทั้งหมดเป็น JSON", exportWorkout: (name) => `ส่งออก ${name}`,
     importedWorkouts: (count) => `นำเข้าแล้ว ${count} โปรแกรม`, invalidTemplate: "ไฟล์นี้ไม่ใช่เทมเพลตโปรแกรมฝึกที่รองรับ",
     templateTooLarge: "ไฟล์เทมเพลตต้องมีขนาดไม่เกิน 2 MB", exportFailed: "เทมเพลตมีขนาดใหญ่เกินไป ลองส่งออกทีละโปรแกรม",

@@ -429,6 +429,11 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .settings-tabs [role="tab"][data-state="active"] { background: var(--highlight); color: var(--accent-ink); }
 .settings-tabs [role="tab"]:focus-visible { outline: 2px solid var(--action-color); }
 .settings-done { justify-content: flex-end; margin-top: 12px; }
+.update-settings { display: grid; gap: 12px; padding: 14px; margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.update-settings p { color: var(--muted); font-size: 13px; }
+.update-version { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.update-version strong { font-variant-numeric: tabular-nums; }
+.update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .appearance-settings-grid[data-state="active"], .display-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
 .appearance-settings-grid > .display-reset { justify-self: start; align-self: end; }
 .display-preview {

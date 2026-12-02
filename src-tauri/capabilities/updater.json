@@ -1,0 +1,9 @@
+{
+  "identifier": "app-updater",
+  "windows": ["main"],
+  "permissions": [
+    "core:resources:allow-close",
+    "updater:allow-check",
+    "updater:allow-download-and-install"
+  ]
+}

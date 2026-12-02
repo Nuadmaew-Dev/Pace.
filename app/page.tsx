@@ -111,6 +111,11 @@ export default function Home() {
   const settingsLocked = intervalStarted && elapsedAt(intervalClock, now) < total;
   const running = activeClock.startedAt !== null && !complete;
   const paused = !running && !complete && activeClock.elapsed > 0;
+  const hasUnfinishedTimer = running || paused || settingsLocked || stopwatchClock.elapsed > 0 ||
+    quickModes.some((option) => {
+      const clock = quickClocks[option];
+      return clock && clock.elapsed > 0 && !quickTimerState(option, quickSettings, elapsedAt(clock, now)).complete;
+    });
   const canLoad = !settingsLocked && (interval || !running);
   const displayedMs = quick?.remaining ?? (interval ? (phase ? phase.end - elapsed : 0) : elapsed);
   const countsDown = interval || (quick !== null && !quick.overtime);
@@ -524,7 +529,7 @@ export default function Home() {
           <div className="header-actions">
             <Button size="icon" variant="outline" aria-label={copy.sound} aria-pressed={sound} title={sound ? copy.mute : copy.unmute} onClick={toggleSound}>{sound ? <Volume2 /> : <VolumeX />}</Button>
             <Button size="icon" variant="outline" aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen} title={`${fullscreen ? copy.exitFullscreen : copy.fullscreen} (F)`} onClick={toggleFullscreen}>{fullscreen ? <Minimize /> : <Maximize />}</Button>
-            <AppSettings value={appearance} display={displayOptions} cues={cues} copy={copy}
+            <AppSettings value={appearance} display={displayOptions} cues={cues} copy={copy} timerActive={hasUnfinishedTimer}
               onChange={(value) => updatePreferences({ appearance: value })}
               onDisplayChange={(value) => updatePreferences({ display: value,
                 ...(value === defaultDisplay || value.layout !== displayOptions.layout ? { activeLayoutId: null } : {}) })}

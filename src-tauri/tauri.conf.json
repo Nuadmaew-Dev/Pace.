@@ -1,8 +1,9 @@
 {
   "productName": "Nuadmaew Pace",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "identifier": "com.nuadmaew.pace",
   "build": {
+    "beforeBuildCommand": "npm run build",
     "frontendDist": "../out"
   },
   "app": {
@@ -19,5 +20,11 @@
   },
   "bundle": {
     "icon": ["../public/nuadmaew-pace.ico"]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": []
+    }
   }
 }

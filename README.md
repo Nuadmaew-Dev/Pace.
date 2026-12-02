@@ -48,7 +48,7 @@
 
 ## รันจากซอร์ส
 
-ใช้ Node.js 22 ขึ้นไป, Rust MSVC เวอร์ชัน 1.92 ขึ้นไป และ C++ Build Tools
+ใช้ Node.js 22 ขึ้นไป, Rust MSVC เวอร์ชัน 1.94 ขึ้นไป และ C++ Build Tools
 
 ```powershell
 npm ci
@@ -56,6 +56,17 @@ npm start
 ```
 
 `npm run dev` เปิดหน้าเว็บสำหรับพัฒนา UI ส่วน `npm run package:win` สร้างไฟล์ Windows x64 ใน `release/<version>/Nuadmaew Pace.exe`
+
+## อัปเดตผ่าน GitHub Releases
+
+ติดตั้งจากไฟล์ `-setup.exe` ของ GitHub Releases ครั้งแรก แล้วเปิด **Settings → Updates → Check for updates** เมื่อพบเวอร์ชันใหม่ แอปจะดาวน์โหลด ตรวจลายเซ็นและเวอร์ชันที่ลงนามไว้ แล้วเปิดใหม่หลังติดตั้ง ไฟล์พกพาที่สร้างด้วย `npm run package:win` ใช้เปิดแบบออฟไลน์และไม่มีช่องทางอัปเดต
+
+สำหรับผู้ดูแล repo
+
+1. สร้างคู่คีย์หนึ่งครั้งด้วย `npm run tauri -- signer generate --write-keys "$env:USERPROFILE/.nuadmaew-pace-updater.key"` แล้วสำรอง private key กับรหัสผ่านไว้ในที่ปลอดภัย รุ่นถัดไปใช้คู่คีย์เดิม
+2. ตั้งค่า GitHub Actions variable `PACE_UPDATER_PUBLIC_KEY` จากเนื้อหาไฟล์ `.pub` และตั้ง secrets `TAURI_SIGNING_PRIVATE_KEY` จากเนื้อหา private key กับ `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` สำหรับรหัสผ่าน
+3. ตั้งเวอร์ชันให้ตรงกันใน `package.json`, `src-tauri/Cargo.toml` และ `src-tauri/tauri.conf.json` อัปเดต lockfiles แล้วกด **Run workflow** ใน **Actions → Windows release**
+4. ตรวจตัวติดตั้ง, ลายเซ็น และ `latest.json` ใน draft release แล้วกด **Publish release** แอปเข้าถึงไฟล์นี้ผ่าน GitHub Releases แบบสาธารณะ
 
 ## ผลวัดรุ่นทดลอง Tauri
 

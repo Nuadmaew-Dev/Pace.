@@ -2,8 +2,10 @@
 
 import { Check, Moon, Settings2, Sun, X } from "lucide-react";
 import { Dialog, Tabs } from "radix-ui";
+import { useState } from "react";
 import { DisplaySettings } from "@/components/display-settings";
 import { SoundSettings } from "@/components/sound-settings";
+import { UpdateSettings } from "@/components/update-settings";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
@@ -11,16 +13,20 @@ import { Label } from "@/components/ui/label";
 import { defaultAppearance, type Appearance } from "@/lib/appearance";
 import type { Copy } from "@/lib/copy";
 import type { CueKind, Cues, Display } from "@/lib/device-preferences";
+import { version } from "@/package.json";
 
 const accents = [defaultAppearance.accent, "#63aaff", "#56d4ac", "#ffb367", "#ff83ad"];
 
-export function AppSettings({ value, display, cues, copy, onChange, onDisplayChange, onCuesChange, onSoundPreview }: {
+export function AppSettings({ value, display, cues, copy, timerActive, onChange, onDisplayChange, onCuesChange, onSoundPreview }: {
   value: Appearance; display: Display; cues: Cues; copy: Copy;
   onChange: (value: Appearance) => void; onDisplayChange: (value: Display) => void; onCuesChange: (value: Cues) => void;
   onSoundPreview: (kind: CueKind) => void;
+  timerActive: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const [installing, setInstalling] = useState(false);
   return (
-    <Dialog.Root>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!installing) setOpen(next); }}>
       <Dialog.Trigger asChild>
         <Button size="icon" variant="outline" aria-label={copy.settings} title={copy.settings}><Settings2 /></Button>
       </Dialog.Trigger>
@@ -31,17 +37,18 @@ export function AppSettings({ value, display, cues, copy, onChange, onDisplayCha
             <span className="section-icon"><Settings2 size={19} /></span>
             <div>
               <Dialog.Title>{copy.settings}</Dialog.Title>
-              <Dialog.Description className="sr-only">{`${copy.appearance}, ${copy.display}, ${copy.audio}`}</Dialog.Description>
+              <Dialog.Description className="sr-only">{`${copy.appearance}, ${copy.display}, ${copy.audio}, ${copy.updates.tab}`}</Dialog.Description>
             </div>
-            <Dialog.Close asChild><Button size="icon" variant="ghost" aria-label={copy.close}><X /></Button></Dialog.Close>
+            <Dialog.Close asChild><Button disabled={installing} size="icon" variant="ghost" aria-label={copy.close}><X /></Button></Dialog.Close>
           </div>
 
           <div className="dialog-body">
             <Tabs.Root defaultValue="appearance">
               <Tabs.List className="settings-tabs">
-                <Tabs.Trigger value="appearance">{copy.appearance}</Tabs.Trigger>
-                <Tabs.Trigger value="display">{copy.display}</Tabs.Trigger>
-                <Tabs.Trigger value="sound">{copy.audio}</Tabs.Trigger>
+                <Tabs.Trigger value="appearance" disabled={installing}>{copy.appearance}</Tabs.Trigger>
+                <Tabs.Trigger value="display" disabled={installing}>{copy.display}</Tabs.Trigger>
+                <Tabs.Trigger value="sound" disabled={installing}>{copy.audio}</Tabs.Trigger>
+                <Tabs.Trigger value="updates">{copy.updates.tab}</Tabs.Trigger>
               </Tabs.List>
               <Tabs.Content value="appearance" className="appearance-settings-grid">
                 <fieldset className="preferences-field">
@@ -83,9 +90,12 @@ export function AppSettings({ value, display, cues, copy, onChange, onDisplayCha
               </Tabs.Content>
               <Tabs.Content value="display"><DisplaySettings value={display} copy={copy} onChange={onDisplayChange} /></Tabs.Content>
               <Tabs.Content value="sound"><SoundSettings value={cues} copy={copy} onChange={onCuesChange} onPreview={onSoundPreview} /></Tabs.Content>
+              <Tabs.Content value="updates">
+                <UpdateSettings version={version} copy={copy.updates} timerActive={timerActive} onInstallingChange={setInstalling} />
+              </Tabs.Content>
             </Tabs.Root>
             <div className="dialog-actions settings-done">
-              <Dialog.Close asChild><Button>{copy.done}</Button></Dialog.Close>
+              <Dialog.Close asChild><Button disabled={installing}>{copy.done}</Button></Dialog.Close>
             </div>
           </div>
         </Dialog.Content>
